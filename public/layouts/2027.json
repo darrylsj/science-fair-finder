@@ -1,5 +1,72 @@
 {
  "id": "2027",
+ "slots": true,
+ "areas": [
+  {
+   "name": "Grade 3",
+   "grades": [
+    "3"
+   ],
+   "color": "#16b877",
+   "colorName": "green"
+  },
+  {
+   "name": "Grade 4",
+   "grades": [
+    "4"
+   ],
+   "color": "#e03131",
+   "colorName": "red"
+  },
+  {
+   "name": "Grade 5",
+   "grades": [
+    "5"
+   ],
+   "color": "#f08c00",
+   "colorName": "orange"
+  },
+  {
+   "name": "Grade 6",
+   "grades": [
+    "6"
+   ],
+   "color": "#ffe066",
+   "colorName": "yellow"
+  },
+  {
+   "name": "Grade 7",
+   "grades": [
+    "7"
+   ],
+   "color": "#1c7ed6",
+   "colorName": "blue"
+  },
+  {
+   "name": "Grade 8",
+   "grades": [
+    "8"
+   ],
+   "color": "#7048e8",
+   "colorName": "purple"
+  },
+  {
+   "name": "Grade 9",
+   "grades": [
+    "9"
+   ],
+   "color": "#ffffff",
+   "colorName": "white"
+  },
+  {
+   "name": "Grade 10",
+   "grades": [
+    "10"
+   ],
+   "color": "#16181d",
+   "colorName": "black"
+  }
+ ],
  "name": "2027 - Bellarmine Gym",
  "venue": "Bellarmine College Preparatory gym",
  "date": "2027-01-23",
@@ -53,7 +120,7 @@
    "w": 2.5,
    "h": 8.0,
    "section": "Grade 4",
-   "color": "#f43f6b",
+   "color": "#e03131",
    "capacity": 4
   },
   {
@@ -63,7 +130,7 @@
    "w": 2.5,
    "h": 8.0,
    "section": "Grade 4",
-   "color": "#f43f6b",
+   "color": "#e03131",
    "capacity": 4
   },
   {
@@ -73,7 +140,7 @@
    "w": 2.5,
    "h": 8.0,
    "section": "Grade 4",
-   "color": "#f43f6b",
+   "color": "#e03131",
    "capacity": 4
   },
   {
@@ -83,27 +150,7 @@
    "w": 2.5,
    "h": 8.0,
    "section": "Grade 4",
-   "color": "#f43f6b",
-   "capacity": 4
-  },
-  {
-   "id": "9",
-   "x": 22.5,
-   "y": 61.6,
-   "w": 2.5,
-   "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
-   "capacity": 4
-  },
-  {
-   "id": "10",
-   "x": 31.0,
-   "y": 61.6,
-   "w": 2.5,
-   "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "color": "#e03131",
    "capacity": 4
   },
   {
@@ -112,8 +159,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -122,8 +169,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -132,8 +179,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -142,8 +189,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -152,8 +199,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -162,8 +209,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -172,8 +219,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 5",
+   "color": "#f08c00",
    "capacity": 4
   },
   {
@@ -182,8 +229,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 6",
+   "color": "#ffe066",
    "capacity": 4
   },
   {
@@ -192,8 +239,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 6",
+   "color": "#ffe066",
    "capacity": 4
   },
   {
@@ -202,8 +249,28 @@
    "y": 61.6,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 5-6",
-   "color": "#ffab7a",
+   "section": "Grade 6",
+   "color": "#ffe066",
+   "capacity": 4
+  },
+  {
+   "id": "9",
+   "x": 22.5,
+   "y": 61.6,
+   "w": 2.5,
+   "h": 8.0,
+   "section": "Grade 6",
+   "color": "#ffe066",
+   "capacity": 4
+  },
+  {
+   "id": "10",
+   "x": 31.0,
+   "y": 61.6,
+   "w": 2.5,
+   "h": 8.0,
+   "section": "Grade 6",
+   "color": "#ffe066",
    "capacity": 4
   },
   {
@@ -212,8 +279,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -222,8 +289,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -232,8 +299,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -242,8 +309,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -252,8 +319,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -262,8 +329,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -272,8 +339,8 @@
    "y": 61.6,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 7",
+   "color": "#1c7ed6",
    "capacity": 4
   },
   {
@@ -282,8 +349,8 @@
    "y": 61.6,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 8",
+   "color": "#7048e8",
    "capacity": 4
   },
   {
@@ -292,8 +359,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 8",
+   "color": "#7048e8",
    "capacity": 4
   },
   {
@@ -302,8 +369,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 8",
+   "color": "#7048e8",
    "capacity": 4
   },
   {
@@ -312,8 +379,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 8",
+   "color": "#7048e8",
    "capacity": 4
   },
   {
@@ -322,8 +389,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 8",
+   "color": "#7048e8",
    "capacity": 4
   },
   {
@@ -332,8 +399,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 8",
+   "color": "#7048e8",
    "capacity": 4
   },
   {
@@ -342,8 +409,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 7-8",
-   "color": "#1ea7e1",
+   "section": "Grade 9",
+   "color": "#ffffff",
    "capacity": 4
   },
   {
@@ -352,8 +419,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 9",
+   "color": "#ffffff",
    "capacity": 4
   },
   {
@@ -362,8 +429,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 9",
+   "color": "#ffffff",
    "capacity": 4
   },
   {
@@ -372,8 +439,8 @@
    "y": 16.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 9",
+   "color": "#ffffff",
    "capacity": 4
   },
   {
@@ -382,8 +449,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 9",
+   "color": "#ffffff",
    "capacity": 4
   },
   {
@@ -392,8 +459,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 9",
+   "color": "#ffffff",
    "capacity": 4
   },
   {
@@ -402,8 +469,8 @@
    "y": 30.7,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   },
   {
@@ -412,8 +479,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   },
   {
@@ -422,8 +489,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   },
   {
@@ -432,8 +499,8 @@
    "y": 47.5,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   },
   {
@@ -442,8 +509,8 @@
    "y": 61.6,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   },
   {
@@ -452,8 +519,8 @@
    "y": 61.6,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   },
   {
@@ -462,8 +529,8 @@
    "y": 61.6,
    "w": 2.5,
    "h": 8.0,
-   "section": "Grades 9-10",
-   "color": "#7b5cf0",
+   "section": "Grade 10",
+   "color": "#16181d",
    "capacity": 4
   }
  ],
@@ -471,32 +538,49 @@
   {
    "text": "Grade 3",
    "x": 9.7,
-   "y": 9.6,
-   "color": "#16b877"
+   "y": 9.6
   },
   {
    "text": "Grade 4",
    "x": 9.7,
-   "y": 39.4,
-   "color": "#f43f6b"
+   "y": 41.2
   },
   {
-   "text": "Grades 5-6",
+   "text": "Grade 5",
    "x": 31.0,
-   "y": 9.6,
-   "color": "#e8833f"
+   "y": 9.6
   },
   {
-   "text": "Grades 7-8",
-   "x": 61.0,
-   "y": 9.6,
-   "color": "#1582b3"
+   "text": "Grade 6",
+   "x": 35.2,
+   "y": 41.2
   },
   {
-   "text": "Grades 9-10",
+   "text": "Grade 7",
+   "x": 52.2,
+   "y": 9.6
+  },
+  {
+   "text": "Grade 8",
+   "x": 69.7,
+   "y": 9.6
+  },
+  {
+   "text": "Grade 9",
    "x": 91.9,
-   "y": 9.6,
-   "color": "#5b3fd6"
+   "y": 9.6
+  },
+  {
+   "text": "Grade 10",
+   "x": 91.9,
+   "y": 41.2
+  },
+  {
+   "text": "\u2190 Main entrance",
+   "x": 11.5,
+   "y": 4.4,
+   "size": 1.9,
+   "color": "#b42318"
   }
  ],
  "desks": [
@@ -526,27 +610,5 @@
    "at": 35.3
   }
  ],
- "lines": [
-  [
-   18.3,
-   10.4,
-   18.3,
-   67.5,
-   "#9ca3af"
-  ],
-  [
-   43.8,
-   10.6,
-   43.8,
-   68.0,
-   "#9ca3af"
-  ],
-  [
-   79.5,
-   11.5,
-   79.5,
-   68.0,
-   "#9ca3af"
-  ]
- ]
+ "lines": []
 }

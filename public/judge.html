@@ -32,10 +32,14 @@
   <div id="app" class="cols" hidden>
    <div class="side">
     <section class="card">
-      <input id="q" type="search" enterkeyhint="search" placeholder="Name, project number or project" autocomplete="off" autocapitalize="none" aria-label="Search by scholar name, project number or project title">
+      <input id="q" type="search" enterkeyhint="search" placeholder="Name, Entry ID, project or bracket" autocomplete="off" autocapitalize="none" aria-label="Search by scholar name, project number or project title">
+      <div id="bracketBar" class="bracketbar" hidden>
+        <label for="bracket">Judging bracket</label>
+        <select id="bracket"><option value="">Choose...</option></select>
+      </div>
       <div id="results" class="results" role="group" aria-label="Matching scholars"></div>
       <p id="noMatch" class="hint" hidden>Nothing matches that. Try just part of the name, the project number, or one word from the project title.</p>
-      <p id="howTo" class="hint">Type part of a name, a project number, or a word from the project title. The table lights up on the map.</p>
+      <p id="howTo" class="hint">Type part of a name, an Entry ID, or a word from the project title - or pick your bracket to see all of your scholars at once.</p>
     </section>
 
     <section id="found" class="card found" aria-live="polite" hidden>
@@ -45,11 +49,19 @@
         <div id="foundDots"></div>
         <p id="foundWhere"></p>
         <p id="foundTitle"></p>
+        <p id="foundMates" class="hint"></p>
         <div id="judgeBar" class="judgebar" hidden>
           <button id="judgedBtn" class="btn small" type="button">Mark as judged</button>
           <span id="judgedInfo" class="hint" style="margin:0"></span>
         </div>
       </div>
+    </section>
+
+    <section id="bracketCard" class="card" hidden>
+      <h2 id="bracketTitle"></h2>
+      <div id="bracketProgress" hidden><div class="progress"><i id="bracketFill"></i></div><p id="bracketCount" class="hint"></p></div>
+      <div id="bracketList" class="results" role="group" aria-label="Scholars in this bracket"></div>
+      <p class="hint">Tap a scholar to see their table. <a href="#" id="bracketAll">Show the whole bracket on the map</a></p>
     </section>
 
     <section id="mineCard" class="card after" hidden>

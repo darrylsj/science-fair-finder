@@ -5,15 +5,17 @@
   "category": "Hypothesis",
   "title": "TEST - Rainwater capture for school gardens",
   "section": "Grades 7-8",
-  "number": "242"
+  "bracket": "8-1",
+  "number": "Hyp-0067"
  },
  {
   "name": "Aaliyah Dryrun",
-  "grade": "7",
+  "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - Battery life: brand vs. price",
-  "section": "Grades 7-8",
-  "number": "185"
+  "title": "TEST - Cleaning water with homemade filters",
+  "section": "Grades 9-10",
+  "bracket": "9-1",
+  "number": "Hyp-0064"
  },
  {
   "name": "Aaliyah Sampleton",
@@ -21,23 +23,26 @@
   "category": "Hypothesis",
   "title": "TEST - How temperature changes a basketball's bounce",
   "section": "Grades 7-8",
-  "number": "125"
+  "bracket": "7-4",
+  "number": "Hyp-0052"
  },
  {
   "name": "Aaliyah Testerman",
-  "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - Composting with worms",
-  "section": "Expo - Environmental",
-  "number": "152"
+  "grade": "7",
+  "category": "Expo - Invention",
+  "title": "TEST - Which bridge shape holds the most weight?",
+  "section": "Expo - Invention",
+  "bracket": "7-5",
+  "number": "Expo-0024"
  },
  {
   "name": "Aaliyah Testwell",
   "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - A low-cost air quality sensor",
+  "title": "TEST - Does caffeine affect typing speed?",
   "section": "Grades 9-10",
-  "number": "244"
+  "bracket": "9-2",
+  "number": "Hyp-0117"
  },
  {
   "name": "Amara Mockford",
@@ -45,23 +50,17 @@
   "category": "Hypothesis",
   "title": "TEST - Growing crystals faster",
   "section": "Grade 4",
-  "number": "215"
+  "bracket": "4-2",
+  "number": "Hyp-0090"
  },
  {
   "name": "Amara Pilotte",
-  "grade": "9",
-  "category": "Hypothesis",
-  "title": "TEST - Paper airplane wing designs",
-  "section": "Grades 9-10",
-  "number": "160"
- },
- {
-  "name": "Amara Rehearsal",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - Solar oven efficiency",
-  "section": "Expo - Invention",
-  "number": "138"
+  "grade": "7",
+  "category": "Expo - Environmental",
+  "title": "TEST - A low-cost air quality sensor",
+  "section": "Expo - Environmental",
+  "bracket": "7-4",
+  "number": "Expo-0120"
  },
  {
   "name": "Amara Sandbox",
@@ -69,15 +68,8 @@
   "category": "Hypothesis",
   "title": "TEST - Do video games affect reaction time?",
   "section": "Grade 4",
-  "number": "238"
- },
- {
-  "name": "Amara Testwell",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - Wind turbine blade angles",
-  "section": "Expo - Invention",
-  "number": "119"
+  "bracket": "4-4",
+  "number": "Hyp-0114"
  },
  {
   "name": "Andre Dummont",
@@ -85,23 +77,26 @@
   "category": "Hypothesis",
   "title": "TEST - Solar oven efficiency",
   "section": "Grades 5-6",
-  "number": "187"
+  "bracket": "5-3",
+  "number": "Hyp-0031"
  },
  {
   "name": "Andre Sampleton",
-  "grade": "10",
-  "category": "Hypothesis",
-  "title": "TEST - A low-cost air quality sensor",
-  "section": "Grades 9-10",
-  "number": "109"
+  "grade": "8",
+  "category": "Expo - Environmental",
+  "title": "TEST - Does music help plants grow?",
+  "section": "Expo - Environmental",
+  "bracket": "8-3",
+  "number": "Expo-0018"
  },
  {
   "name": "Andre Stubbs",
   "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - How salt changes the freezing point of water",
+  "title": "TEST - Which paper towel absorbs the most water?",
   "section": "Grades 9-10",
-  "number": "211"
+  "bracket": "9-2",
+  "number": "Hyp-0047"
  },
  {
   "name": "Asha Dummont",
@@ -109,7 +104,8 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grades 5-6",
-  "number": "115"
+  "bracket": "5-2",
+  "number": "Hyp-0084"
  },
  {
   "name": "Asha Mockford",
@@ -117,7 +113,8 @@
   "category": "Hypothesis",
   "title": "TEST - Composting with worms",
   "section": "Grades 7-8",
-  "number": "212"
+  "bracket": "7-2",
+  "number": "Hyp-0070"
  },
  {
   "name": "Asha Pilotte",
@@ -125,23 +122,17 @@
   "category": "Hypothesis",
   "title": "TEST - Rainwater capture for school gardens",
   "section": "Grade 4",
-  "number": "136"
+  "bracket": "4-2",
+  "number": "Hyp-0127"
  },
  {
   "name": "Asha Placeholder",
-  "grade": "10",
+  "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - Rainwater capture for school gardens",
+  "title": "TEST - Cleaning water with homemade filters",
   "section": "Grades 9-10",
-  "number": "201"
- },
- {
-  "name": "Asha Rehearsal",
-  "grade": "8",
-  "category": "Expo - Invention",
-  "title": "TEST - Growing crystals faster",
-  "section": "Expo - Invention",
-  "number": "112"
+  "bracket": "9-2",
+  "number": "Hyp-0116"
  },
  {
   "name": "Asha Sandbox",
@@ -149,15 +140,8 @@
   "category": "Hypothesis",
   "title": "TEST - Rainwater capture for school gardens",
   "section": "Grades 7-8",
-  "number": "103"
- },
- {
-  "name": "Asha Stubbs",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - Battery life: brand vs. price",
-  "section": "Expo - Invention",
-  "number": "228"
+  "bracket": "7-1",
+  "number": "Hyp-0124"
  },
  {
   "name": "Ayana Fakewood",
@@ -165,23 +149,17 @@
   "category": "Hypothesis",
   "title": "TEST - A backpack that charges your phone",
   "section": "Grade 4",
-  "number": "232"
+  "bracket": "4-2",
+  "number": "Hyp-0029"
  },
  {
   "name": "Ayana Testerman",
   "grade": "5",
   "category": "Hypothesis",
-  "title": "TEST - Does caffeine affect typing speed?",
+  "title": "TEST - Solar oven efficiency",
   "section": "Grades 5-6",
-  "number": "148"
- },
- {
-  "name": "Caleb Demoson",
-  "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - Do video games affect reaction time?",
-  "section": "Expo - Invention",
-  "number": "162"
+  "bracket": "5-1",
+  "number": "Hyp-0005"
  },
  {
   "name": "Caleb Draftman",
@@ -189,31 +167,26 @@
   "category": "Hypothesis",
   "title": "TEST - How salt changes the freezing point of water",
   "section": "Grades 5-6",
-  "number": "237"
+  "bracket": "6-2",
+  "number": "Hyp-0037"
  },
  {
   "name": "Caleb Exampleby",
-  "grade": "10",
-  "category": "Hypothesis",
-  "title": "TEST - Do video games affect reaction time?",
-  "section": "Grades 9-10",
-  "number": "118"
- },
- {
-  "name": "Caleb Mockford",
   "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - A low-cost air quality sensor",
-  "section": "Expo - Invention",
-  "number": "190"
+  "category": "Hypothesis",
+  "title": "TEST - Does music help plants grow?",
+  "section": "Grades 9-10",
+  "bracket": "9-1",
+  "number": "Hyp-0027"
  },
  {
   "name": "Caleb Pilotte",
   "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - Rainwater capture for school gardens",
-  "section": "Expo - Environmental",
-  "number": "208"
+  "category": "Expo - Invention",
+  "title": "TEST - A low-cost air quality sensor",
+  "section": "Expo - Invention",
+  "bracket": "8-4",
+  "number": "Expo-0115"
  },
  {
   "name": "Caleb Prototype",
@@ -221,15 +194,17 @@
   "category": "Hypothesis",
   "title": "TEST - Growing crystals faster",
   "section": "Grades 5-6",
-  "number": "213"
+  "bracket": "5-4",
+  "number": "Hyp-0051"
  },
  {
   "name": "Caleb Testerman",
-  "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - Growing crystals faster",
-  "section": "Expo - Environmental",
-  "number": "192"
+  "grade": "10",
+  "category": "Expo - Invention",
+  "title": "TEST - Solar oven efficiency",
+  "section": "Expo - Invention",
+  "bracket": "10-2",
+  "number": "Expo-0034"
  },
  {
   "name": "Caleb Testwell",
@@ -237,39 +212,26 @@
   "category": "Hypothesis",
   "title": "TEST - Cleaning water with homemade filters",
   "section": "Grade 4",
-  "number": "243"
- },
- {
-  "name": "Darius Exampleby",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - A backpack that charges your phone",
-  "section": "Expo - Invention",
-  "number": "171"
- },
- {
-  "name": "Darius Practise",
-  "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - Which bridge shape holds the most weight?",
-  "section": "Expo - Invention",
-  "number": "142"
+  "bracket": "4-4",
+  "number": "Hyp-0129"
  },
  {
   "name": "Desmond Betaworth",
-  "grade": "5",
+  "grade": "7",
   "category": "Hypothesis",
   "title": "TEST - Growing crystals faster",
-  "section": "Grades 5-6",
-  "number": "173"
+  "section": "Grades 7-8",
+  "bracket": "7-1",
+  "number": "Hyp-0010"
  },
  {
   "name": "Desmond Dryrun",
-  "grade": "10",
+  "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - Solar oven efficiency",
+  "title": "TEST - An app that reminds you to drink water",
   "section": "Grades 9-10",
-  "number": "110"
+  "bracket": "9-3",
+  "number": "Hyp-0109"
  },
  {
   "name": "Desmond Mockford",
@@ -277,15 +239,17 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grade 4",
-  "number": "217"
+  "bracket": "4-1",
+  "number": "Hyp-0006"
  },
  {
   "name": "Desmond Pilotte",
-  "grade": "7",
-  "category": "Expo - Environmental",
-  "title": "TEST - Which bridge shape holds the most weight?",
-  "section": "Expo - Environmental",
-  "number": "234"
+  "grade": "9",
+  "category": "Expo - Invention",
+  "title": "TEST - Rainwater capture for school gardens",
+  "section": "Expo - Invention",
+  "bracket": "9-3",
+  "number": "Expo-0008"
  },
  {
   "name": "Desmond Rehearsal",
@@ -293,23 +257,26 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grade 3",
-  "number": "240"
+  "bracket": "3-1",
+  "number": "Hyp-0080"
  },
  {
   "name": "Desmond Sampleton",
-  "grade": "9",
-  "category": "Expo - Environmental",
-  "title": "TEST - Do video games affect reaction time?",
-  "section": "Expo - Environmental",
-  "number": "101"
+  "grade": "7",
+  "category": "Expo - Invention",
+  "title": "TEST - Which bridge shape holds the most weight?",
+  "section": "Expo - Invention",
+  "bracket": "7-5",
+  "number": "Expo-0028"
  },
  {
   "name": "Desmond Specimen",
-  "grade": "6",
+  "grade": "8",
   "category": "Hypothesis",
   "title": "TEST - A low-cost air quality sensor",
-  "section": "Grades 5-6",
-  "number": "120"
+  "section": "Grades 7-8",
+  "bracket": "8-1",
+  "number": "Hyp-0012"
  },
  {
   "name": "Devon Fakewood",
@@ -317,7 +284,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does caffeine affect typing speed?",
   "section": "Grade 4",
-  "number": "121"
+  "bracket": "4-4",
+  "number": "Hyp-0098"
  },
  {
   "name": "Devon Pilotte",
@@ -325,15 +293,8 @@
   "category": "Hypothesis",
   "title": "TEST - How temperature changes a basketball's bounce",
   "section": "Grades 7-8",
-  "number": "116"
- },
- {
-  "name": "Devon Placeholder",
-  "grade": "8",
-  "category": "Expo - Invention",
-  "title": "TEST - Composting with worms",
-  "section": "Expo - Invention",
-  "number": "249"
+  "bracket": "7-2",
+  "number": "Hyp-0041"
  },
  {
   "name": "Devon Rehearsal",
@@ -341,7 +302,8 @@
   "category": "Hypothesis",
   "title": "TEST - A backpack that charges your phone",
   "section": "Grades 7-8",
-  "number": "253"
+  "bracket": "7-3",
+  "number": "Hyp-0108"
  },
  {
   "name": "Devon Stubbs",
@@ -349,7 +311,8 @@
   "category": "Hypothesis",
   "title": "TEST - Composting with worms",
   "section": "Grades 9-10",
-  "number": "174"
+  "bracket": "9-3",
+  "number": "Hyp-0054"
  },
  {
   "name": "Ebony Rehearsal",
@@ -357,15 +320,17 @@
   "category": "Hypothesis",
   "title": "TEST - Soil pH and bean sprouts",
   "section": "Grades 7-8",
-  "number": "134"
+  "bracket": "7-1",
+  "number": "Hyp-0123"
  },
  {
   "name": "Ebony Sandbox",
-  "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - Do video games affect reaction time?",
-  "section": "Expo - Environmental",
-  "number": "141"
+  "grade": "10",
+  "category": "Expo - Invention",
+  "title": "TEST - How salt changes the freezing point of water",
+  "section": "Expo - Invention",
+  "bracket": "10-2",
+  "number": "Expo-0035"
  },
  {
   "name": "Ebony Stubbs",
@@ -373,7 +338,8 @@
   "category": "Hypothesis",
   "title": "TEST - Do video games affect reaction time?",
   "section": "Grade 3",
-  "number": "167"
+  "bracket": "3-2",
+  "number": "Hyp-0022"
  },
  {
   "name": "Ebony Testwell",
@@ -381,7 +347,8 @@
   "category": "Hypothesis",
   "title": "TEST - Composting with worms",
   "section": "Grade 4",
-  "number": "231"
+  "bracket": "4-2",
+  "number": "Hyp-0119"
  },
  {
   "name": "Elijah Dryrun",
@@ -389,7 +356,8 @@
   "category": "Hypothesis",
   "title": "TEST - Paper airplane wing designs",
   "section": "Grade 4",
-  "number": "130"
+  "bracket": "4-3",
+  "number": "Hyp-0125"
  },
  {
   "name": "Elijah Fakewood",
@@ -397,15 +365,17 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grade 3",
-  "number": "191"
+  "bracket": "3-2",
+  "number": "Hyp-0025"
  },
  {
   "name": "Elijah Practise",
-  "grade": "5",
+  "grade": "7",
   "category": "Hypothesis",
   "title": "TEST - Wind turbine blade angles",
-  "section": "Grades 5-6",
-  "number": "219"
+  "section": "Grades 7-8",
+  "bracket": "7-1",
+  "number": "Hyp-0048"
  },
  {
   "name": "Elijah Testwell",
@@ -413,7 +383,8 @@
   "category": "Hypothesis",
   "title": "TEST - Battery life: brand vs. price",
   "section": "Grade 4",
-  "number": "170"
+  "bracket": "4-3",
+  "number": "Hyp-0112"
  },
  {
   "name": "Imani Prototype",
@@ -421,7 +392,8 @@
   "category": "Hypothesis",
   "title": "TEST - How salt changes the freezing point of water",
   "section": "Grades 7-8",
-  "number": "220"
+  "bracket": "8-2",
+  "number": "Hyp-0060"
  },
  {
   "name": "Imani Sampleton",
@@ -429,15 +401,17 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grade 3",
-  "number": "107"
+  "bracket": "3-1",
+  "number": "Hyp-0101"
  },
  {
   "name": "Imani Trialby",
-  "grade": "7",
+  "grade": "10",
   "category": "Hypothesis",
-  "title": "TEST - Rainwater capture for school gardens",
-  "section": "Grades 7-8",
-  "number": "106"
+  "title": "TEST - Does caffeine affect typing speed?",
+  "section": "Grades 9-10",
+  "bracket": "10-1",
+  "number": "Hyp-0043"
  },
  {
   "name": "Isaiah Draftman",
@@ -445,7 +419,8 @@
   "category": "Hypothesis",
   "title": "TEST - How salt changes the freezing point of water",
   "section": "Grades 5-6",
-  "number": "135"
+  "bracket": "6-1",
+  "number": "Hyp-0103"
  },
  {
   "name": "Isaiah Dummont",
@@ -453,31 +428,26 @@
   "category": "Hypothesis",
   "title": "TEST - How temperature changes a basketball's bounce",
   "section": "Grades 5-6",
-  "number": "193"
+  "bracket": "5-1",
+  "number": "Hyp-0100"
  },
  {
   "name": "Jada Betaworth",
   "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - Cleaning water with homemade filters",
+  "title": "TEST - A low-cost air quality sensor",
   "section": "Grades 9-10",
-  "number": "124"
- },
- {
-  "name": "Jada Dryrun",
-  "grade": "8",
-  "category": "Expo - Invention",
-  "title": "TEST - Sorting recycling with a robot arm",
-  "section": "Expo - Invention",
-  "number": "113"
+  "bracket": "9-1",
+  "number": "Hyp-0026"
  },
  {
   "name": "Jada Fakewood",
   "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - Do video games affect reaction time?",
+  "title": "TEST - Solar oven efficiency",
   "section": "Grades 9-10",
-  "number": "236"
+  "bracket": "9-2",
+  "number": "Hyp-0102"
  },
  {
   "name": "Jada Placeholder",
@@ -485,15 +455,17 @@
   "category": "Hypothesis",
   "title": "TEST - A backpack that charges your phone",
   "section": "Grades 7-8",
-  "number": "207"
+  "bracket": "7-3",
+  "number": "Hyp-0046"
  },
  {
   "name": "Jada Practise",
-  "grade": "9",
-  "category": "Hypothesis",
-  "title": "TEST - Composting with worms",
-  "section": "Grades 9-10",
-  "number": "111"
+  "grade": "7",
+  "category": "Expo - Environmental",
+  "title": "TEST - An app that reminds you to drink water",
+  "section": "Expo - Environmental",
+  "bracket": "7-4",
+  "number": "Expo-0093"
  },
  {
   "name": "Jada Stubbs",
@@ -501,15 +473,17 @@
   "category": "Hypothesis",
   "title": "TEST - Wind turbine blade angles",
   "section": "Grade 4",
-  "number": "196"
+  "bracket": "4-4",
+  "number": "Hyp-0045"
  },
  {
   "name": "Jalen Dryrun",
-  "grade": "10",
-  "category": "Hypothesis",
-  "title": "TEST - An app that reminds you to drink water",
-  "section": "Grades 9-10",
-  "number": "161"
+  "grade": "8",
+  "category": "Expo - Environmental",
+  "title": "TEST - Do video games affect reaction time?",
+  "section": "Expo - Environmental",
+  "bracket": "8-3",
+  "number": "Expo-0055"
  },
  {
   "name": "Jalen Fakewood",
@@ -517,15 +491,17 @@
   "category": "Hypothesis",
   "title": "TEST - A backpack that charges your phone",
   "section": "Grades 5-6",
-  "number": "151"
+  "bracket": "6-3",
+  "number": "Hyp-0014"
  },
  {
   "name": "Jalen Rehearsal",
-  "grade": "9",
+  "grade": "8",
   "category": "Expo - Invention",
-  "title": "TEST - Rainwater capture for school gardens",
+  "title": "TEST - How temperature changes a basketball's bounce",
   "section": "Expo - Invention",
-  "number": "163"
+  "bracket": "8-4",
+  "number": "Expo-0118"
  },
  {
   "name": "Jordan Betaworth",
@@ -533,7 +509,8 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grade 4",
-  "number": "226"
+  "bracket": "4-1",
+  "number": "Hyp-0072"
  },
  {
   "name": "Jordan Practise",
@@ -541,7 +518,8 @@
   "category": "Hypothesis",
   "title": "TEST - A low-cost air quality sensor",
   "section": "Grades 7-8",
-  "number": "128"
+  "bracket": "7-4",
+  "number": "Hyp-0094"
  },
  {
   "name": "Jordan Prototype",
@@ -549,23 +527,17 @@
   "category": "Hypothesis",
   "title": "TEST - Which paper towel absorbs the most water?",
   "section": "Grades 5-6",
-  "number": "131"
- },
- {
-  "name": "Jordan Sampleton",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - Which paper towel absorbs the most water?",
-  "section": "Expo - Invention",
-  "number": "114"
+  "bracket": "5-4",
+  "number": "Hyp-0007"
  },
  {
   "name": "Jordan Stubbs",
-  "grade": "6",
+  "grade": "8",
   "category": "Hypothesis",
   "title": "TEST - Battery life: brand vs. price",
-  "section": "Grades 5-6",
-  "number": "104"
+  "section": "Grades 7-8",
+  "bracket": "8-1",
+  "number": "Hyp-0011"
  },
  {
   "name": "Josiah Draftman",
@@ -573,7 +545,8 @@
   "category": "Hypothesis",
   "title": "TEST - Do video games affect reaction time?",
   "section": "Grade 4",
-  "number": "146"
+  "bracket": "4-3",
+  "number": "Hyp-0066"
  },
  {
   "name": "Josiah Dummont",
@@ -581,7 +554,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does music help plants grow?",
   "section": "Grade 3",
-  "number": "210"
+  "bracket": "3-2",
+  "number": "Hyp-0105"
  },
  {
   "name": "Josiah Testerman",
@@ -589,7 +563,8 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grades 7-8",
-  "number": "198"
+  "bracket": "7-3",
+  "number": "Hyp-0056"
  },
  {
   "name": "Kenya Dryrun",
@@ -597,15 +572,17 @@
   "category": "Hypothesis",
   "title": "TEST - How salt changes the freezing point of water",
   "section": "Grades 5-6",
-  "number": "227"
+  "bracket": "5-2",
+  "number": "Hyp-0126"
  },
  {
   "name": "Kenya Sampleton",
-  "grade": "8",
+  "grade": "9",
   "category": "Hypothesis",
-  "title": "TEST - Does caffeine affect typing speed?",
-  "section": "Grades 7-8",
-  "number": "147"
+  "title": "TEST - How salt changes the freezing point of water",
+  "section": "Grades 9-10",
+  "bracket": "9-1",
+  "number": "Hyp-0107"
  },
  {
   "name": "Kiara Exampleby",
@@ -613,47 +590,35 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grade 3",
-  "number": "248"
+  "bracket": "3-1",
+  "number": "Hyp-0113"
  },
  {
   "name": "Kiara Sampleton",
-  "grade": "4",
+  "grade": "6",
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
-  "section": "Grade 4",
-  "number": "245"
- },
- {
-  "name": "Kiara Trialby",
-  "grade": "7",
-  "category": "Expo - Invention",
-  "title": "TEST - How salt changes the freezing point of water",
-  "section": "Expo - Invention",
-  "number": "183"
+  "section": "Grades 5-6",
+  "bracket": "6-1",
+  "number": "Hyp-0058"
  },
  {
   "name": "Kofi Dryrun",
-  "grade": "10",
-  "category": "Expo - Environmental",
-  "title": "TEST - Sorting recycling with a robot arm",
-  "section": "Expo - Environmental",
-  "number": "233"
+  "grade": "8",
+  "category": "Expo - Invention",
+  "title": "TEST - An app that reminds you to drink water",
+  "section": "Expo - Invention",
+  "bracket": "8-3",
+  "number": "Expo-0091"
  },
  {
   "name": "Kofi Fakewood",
-  "grade": "8",
+  "grade": "10",
   "category": "Hypothesis",
-  "title": "TEST - Soil pH and bean sprouts",
-  "section": "Grades 7-8",
-  "number": "102"
- },
- {
-  "name": "Kofi Pilotte",
-  "grade": "7",
-  "category": "Expo - Invention",
-  "title": "TEST - How temperature changes a basketball's bounce",
-  "section": "Expo - Invention",
-  "number": "203"
+  "title": "TEST - Which paper towel absorbs the most water?",
+  "section": "Grades 9-10",
+  "bracket": "10-1",
+  "number": "Hyp-0039"
  },
  {
   "name": "Kofi Trialby",
@@ -661,39 +626,44 @@
   "category": "Hypothesis",
   "title": "TEST - A low-cost air quality sensor",
   "section": "Grades 5-6",
-  "number": "230"
+  "bracket": "5-3",
+  "number": "Hyp-0071"
  },
  {
   "name": "Laila Exampleby",
   "grade": "10",
-  "category": "Hypothesis",
-  "title": "TEST - Battery life: brand vs. price",
-  "section": "Grades 9-10",
-  "number": "150"
+  "category": "Expo - Environmental",
+  "title": "TEST - A low-cost air quality sensor",
+  "section": "Expo - Environmental",
+  "bracket": "10-2",
+  "number": "Expo-0075"
  },
  {
   "name": "Laila Stubbs",
-  "grade": "4",
+  "grade": "6",
   "category": "Hypothesis",
   "title": "TEST - Solar oven efficiency",
-  "section": "Grade 4",
-  "number": "194"
+  "section": "Grades 5-6",
+  "bracket": "6-1",
+  "number": "Hyp-0036"
  },
  {
   "name": "Laila Trialby",
-  "grade": "9",
-  "category": "Expo - Environmental",
-  "title": "TEST - Solar oven efficiency",
-  "section": "Expo - Environmental",
-  "number": "145"
+  "grade": "8",
+  "category": "Expo - Invention",
+  "title": "TEST - Growing crystals faster",
+  "section": "Expo - Invention",
+  "bracket": "8-4",
+  "number": "Expo-0050"
  },
  {
   "name": "Langston Dummont",
-  "grade": "9",
-  "category": "Expo - Environmental",
-  "title": "TEST - Soil pH and bean sprouts",
-  "section": "Expo - Environmental",
-  "number": "165"
+  "grade": "7",
+  "category": "Expo - Invention",
+  "title": "TEST - Does caffeine affect typing speed?",
+  "section": "Expo - Invention",
+  "bracket": "7-5",
+  "number": "Expo-0099"
  },
  {
   "name": "Langston Sampleton",
@@ -701,15 +671,8 @@
   "category": "Hypothesis",
   "title": "TEST - Paper airplane wing designs",
   "section": "Grade 4",
-  "number": "205"
- },
- {
-  "name": "Malik Fakewood",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - How temperature changes a basketball's bounce",
-  "section": "Expo - Invention",
-  "number": "214"
+  "bracket": "4-4",
+  "number": "Hyp-0083"
  },
  {
   "name": "Malik Specimen",
@@ -717,7 +680,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does caffeine affect typing speed?",
   "section": "Grades 5-6",
-  "number": "137"
+  "bracket": "6-1",
+  "number": "Hyp-0042"
  },
  {
   "name": "Marcus Betaworth",
@@ -725,31 +689,26 @@
   "category": "Hypothesis",
   "title": "TEST - Does caffeine affect typing speed?",
   "section": "Grades 5-6",
-  "number": "200"
+  "bracket": "5-2",
+  "number": "Hyp-0030"
  },
  {
   "name": "Marcus Specimen",
-  "grade": "9",
+  "grade": "10",
   "category": "Hypothesis",
-  "title": "TEST - Does caffeine affect typing speed?",
+  "title": "TEST - Rainwater capture for school gardens",
   "section": "Grades 9-10",
-  "number": "169"
+  "bracket": "10-1",
+  "number": "Hyp-0110"
  },
  {
   "name": "Maya Demoson",
-  "grade": "9",
-  "category": "Hypothesis",
+  "grade": "8",
+  "category": "Expo - Environmental",
   "title": "TEST - An app that reminds you to drink water",
-  "section": "Grades 9-10",
-  "number": "251"
- },
- {
-  "name": "Maya Draftman",
-  "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - Sorting recycling with a robot arm",
-  "section": "Expo - Invention",
-  "number": "229"
+  "section": "Expo - Environmental",
+  "bracket": "8-3",
+  "number": "Expo-0016"
  },
  {
   "name": "Maya Sandbox",
@@ -757,15 +716,17 @@
   "category": "Hypothesis",
   "title": "TEST - Does music help plants grow?",
   "section": "Grade 4",
-  "number": "129"
+  "bracket": "4-2",
+  "number": "Hyp-0111"
  },
  {
   "name": "Maya Trialby",
-  "grade": "7",
-  "category": "Expo - Environmental",
-  "title": "TEST - Soil pH and bean sprouts",
-  "section": "Expo - Environmental",
-  "number": "246"
+  "grade": "9",
+  "category": "Expo - Invention",
+  "title": "TEST - Solar oven efficiency",
+  "section": "Expo - Invention",
+  "bracket": "9-3",
+  "number": "Expo-0089"
  },
  {
   "name": "Micah Draftman",
@@ -773,7 +734,8 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grade 3",
-  "number": "218"
+  "bracket": "3-2",
+  "number": "Hyp-0106"
  },
  {
   "name": "Micah Pilotte",
@@ -781,15 +743,17 @@
   "category": "Hypothesis",
   "title": "TEST - Battery life: brand vs. price",
   "section": "Grades 7-8",
-  "number": "172"
+  "bracket": "8-2",
+  "number": "Hyp-0081"
  },
  {
   "name": "Micah Rehearsal",
-  "grade": "7",
+  "grade": "9",
   "category": "Hypothesis",
   "title": "TEST - How salt changes the freezing point of water",
-  "section": "Grades 7-8",
-  "number": "250"
+  "section": "Grades 9-10",
+  "bracket": "9-1",
+  "number": "Hyp-0082"
  },
  {
   "name": "Miles Draftman",
@@ -797,7 +761,8 @@
   "category": "Hypothesis",
   "title": "TEST - A low-cost air quality sensor",
   "section": "Grade 4",
-  "number": "225"
+  "bracket": "4-1",
+  "number": "Hyp-0049"
  },
  {
   "name": "Miles Fakewood",
@@ -805,15 +770,8 @@
   "category": "Hypothesis",
   "title": "TEST - Rainwater capture for school gardens",
   "section": "Grades 7-8",
-  "number": "177"
- },
- {
-  "name": "Miles Prototype",
-  "grade": "8",
-  "category": "Expo - Invention",
-  "title": "TEST - How temperature changes a basketball's bounce",
-  "section": "Expo - Invention",
-  "number": "223"
+  "bracket": "7-2",
+  "number": "Hyp-0020"
  },
  {
   "name": "Miles Testwell",
@@ -821,15 +779,17 @@
   "category": "Hypothesis",
   "title": "TEST - Composting with worms",
   "section": "Grades 5-6",
-  "number": "222"
+  "bracket": "5-2",
+  "number": "Hyp-0038"
  },
  {
   "name": "Naomi Draftman",
-  "grade": "10",
-  "category": "Expo - Environmental",
-  "title": "TEST - Solar oven efficiency",
-  "section": "Expo - Environmental",
-  "number": "140"
+  "grade": "8",
+  "category": "Expo - Invention",
+  "title": "TEST - Composting with worms",
+  "section": "Expo - Invention",
+  "bracket": "8-4",
+  "number": "Expo-0104"
  },
  {
   "name": "Naomi Fakewood",
@@ -837,15 +797,8 @@
   "category": "Hypothesis",
   "title": "TEST - Cleaning water with homemade filters",
   "section": "Grades 5-6",
-  "number": "179"
- },
- {
-  "name": "Naomi Practise",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - How salt changes the freezing point of water",
-  "section": "Expo - Invention",
-  "number": "247"
+  "bracket": "5-1",
+  "number": "Hyp-0057"
  },
  {
   "name": "Naomi Prototype",
@@ -853,7 +806,8 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grades 5-6",
-  "number": "188"
+  "bracket": "6-3",
+  "number": "Hyp-0003"
  },
  {
   "name": "Naomi Testerman",
@@ -861,7 +815,8 @@
   "category": "Hypothesis",
   "title": "TEST - Sorting recycling with a robot arm",
   "section": "Grades 5-6",
-  "number": "164"
+  "bracket": "6-3",
+  "number": "Hyp-0033"
  },
  {
   "name": "Nia Betaworth",
@@ -869,7 +824,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does caffeine affect typing speed?",
   "section": "Grades 7-8",
-  "number": "182"
+  "bracket": "7-3",
+  "number": "Hyp-0053"
  },
  {
   "name": "Nyla Betaworth",
@@ -877,31 +833,26 @@
   "category": "Hypothesis",
   "title": "TEST - Soil pH and bean sprouts",
   "section": "Grades 7-8",
-  "number": "149"
+  "bracket": "7-2",
+  "number": "Hyp-0019"
  },
  {
   "name": "Nyla Demoson",
-  "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - Composting with worms",
-  "section": "Expo - Environmental",
-  "number": "157"
- },
- {
-  "name": "Nyla Exampleby",
-  "grade": "8",
+  "grade": "10",
   "category": "Expo - Invention",
-  "title": "TEST - Wind turbine blade angles",
+  "title": "TEST - Paper airplane wing designs",
   "section": "Expo - Invention",
-  "number": "117"
+  "bracket": "10-2",
+  "number": "Expo-0121"
  },
  {
   "name": "Nyla Fakewood",
-  "grade": "6",
+  "grade": "5",
   "category": "Hypothesis",
-  "title": "TEST - Which paper towel absorbs the most water?",
+  "title": "TEST - An app that reminds you to drink water",
   "section": "Grades 5-6",
-  "number": "175"
+  "bracket": "5-1",
+  "number": "Hyp-0068"
  },
  {
   "name": "Nyla Stubbs",
@@ -909,7 +860,8 @@
   "category": "Hypothesis",
   "title": "TEST - Rainwater capture for school gardens",
   "section": "Grades 7-8",
-  "number": "235"
+  "bracket": "7-3",
+  "number": "Hyp-0079"
  },
  {
   "name": "Nyla Testerman",
@@ -917,7 +869,8 @@
   "category": "Hypothesis",
   "title": "TEST - Composting with worms",
   "section": "Grades 7-8",
-  "number": "156"
+  "bracket": "7-1",
+  "number": "Hyp-0001"
  },
  {
   "name": "Nyla Trialby",
@@ -925,7 +878,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does music help plants grow?",
   "section": "Grade 3",
-  "number": "209"
+  "bracket": "3-1",
+  "number": "Hyp-0017"
  },
  {
   "name": "Omari Mockford",
@@ -933,15 +887,17 @@
   "category": "Hypothesis",
   "title": "TEST - Wind turbine blade angles",
   "section": "Grade 3",
-  "number": "122"
+  "bracket": "3-1",
+  "number": "Hyp-0009"
  },
  {
   "name": "Omari Sandbox",
   "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - Do video games affect reaction time?",
-  "section": "Expo - Environmental",
-  "number": "224"
+  "category": "Expo - Invention",
+  "title": "TEST - Rainwater capture for school gardens",
+  "section": "Expo - Invention",
+  "bracket": "8-3",
+  "number": "Expo-0015"
  },
  {
   "name": "Omari Testwell",
@@ -949,7 +905,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does caffeine affect typing speed?",
   "section": "Grades 5-6",
-  "number": "239"
+  "bracket": "6-2",
+  "number": "Hyp-0062"
  },
  {
   "name": "Selam Betaworth",
@@ -957,15 +914,17 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grades 5-6",
-  "number": "254"
+  "bracket": "5-2",
+  "number": "Hyp-0085"
  },
  {
   "name": "Selam Dryrun",
-  "grade": "9",
+  "grade": "10",
   "category": "Hypothesis",
-  "title": "TEST - Cleaning water with homemade filters",
+  "title": "TEST - Does music help plants grow?",
   "section": "Grades 9-10",
-  "number": "180"
+  "bracket": "10-1",
+  "number": "Hyp-0065"
  },
  {
   "name": "Selam Exampleby",
@@ -973,7 +932,8 @@
   "category": "Hypothesis",
   "title": "TEST - Solar oven efficiency",
   "section": "Grades 5-6",
-  "number": "195"
+  "bracket": "5-4",
+  "number": "Hyp-0128"
  },
  {
   "name": "Selam Pilotte",
@@ -981,23 +941,26 @@
   "category": "Hypothesis",
   "title": "TEST - Paper airplane wing designs",
   "section": "Grade 4",
-  "number": "105"
+  "bracket": "4-1",
+  "number": "Hyp-0021"
  },
  {
   "name": "Selam Sampleton",
-  "grade": "9",
+  "grade": "10",
   "category": "Hypothesis",
-  "title": "TEST - Which paper towel absorbs the most water?",
+  "title": "TEST - Sorting recycling with a robot arm",
   "section": "Grades 9-10",
-  "number": "139"
+  "bracket": "10-1",
+  "number": "Hyp-0130"
  },
  {
   "name": "Selam Sandbox",
-  "grade": "10",
+  "grade": "7",
   "category": "Expo - Invention",
-  "title": "TEST - Paper airplane wing designs",
+  "title": "TEST - How salt changes the freezing point of water",
   "section": "Expo - Invention",
-  "number": "166"
+  "bracket": "7-5",
+  "number": "Expo-0061"
  },
  {
   "name": "Selam Testerman",
@@ -1005,7 +968,8 @@
   "category": "Hypothesis",
   "title": "TEST - A backpack that charges your phone",
   "section": "Grades 7-8",
-  "number": "123"
+  "bracket": "8-1",
+  "number": "Hyp-0086"
  },
  {
   "name": "Selam Testwell",
@@ -1013,7 +977,8 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grade 4",
-  "number": "132"
+  "bracket": "4-1",
+  "number": "Hyp-0032"
  },
  {
   "name": "Simone Practise",
@@ -1021,7 +986,8 @@
   "category": "Hypothesis",
   "title": "TEST - Soil pH and bean sprouts",
   "section": "Grades 5-6",
-  "number": "216"
+  "bracket": "6-2",
+  "number": "Hyp-0013"
  },
  {
   "name": "Simone Rehearsal",
@@ -1029,47 +995,26 @@
   "category": "Hypothesis",
   "title": "TEST - Do video games affect reaction time?",
   "section": "Grade 4",
-  "number": "189"
- },
- {
-  "name": "Simone Testerman",
-  "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - Solar oven efficiency",
-  "section": "Expo - Invention",
-  "number": "168"
- },
- {
-  "name": "Tariq Fakewood",
-  "grade": "7",
-  "category": "Expo - Invention",
-  "title": "TEST - Which paper towel absorbs the most water?",
-  "section": "Expo - Invention",
-  "number": "197"
+  "bracket": "4-3",
+  "number": "Hyp-0076"
  },
  {
   "name": "Tariq Placeholder",
-  "grade": "8",
-  "category": "Expo - Environmental",
-  "title": "TEST - A backpack that charges your phone",
-  "section": "Expo - Environmental",
-  "number": "178"
- },
- {
-  "name": "Tariq Prototype",
-  "grade": "8",
+  "grade": "10",
   "category": "Expo - Invention",
-  "title": "TEST - Which paper towel absorbs the most water?",
+  "title": "TEST - An app that reminds you to drink water",
   "section": "Expo - Invention",
-  "number": "154"
+  "bracket": "10-2",
+  "number": "Expo-0059"
  },
  {
   "name": "Tariq Stubbs",
-  "grade": "9",
-  "category": "Hypothesis",
-  "title": "TEST - Does music help plants grow?",
-  "section": "Grades 9-10",
-  "number": "202"
+  "grade": "7",
+  "category": "Expo - Environmental",
+  "title": "TEST - Paper airplane wing designs",
+  "section": "Expo - Environmental",
+  "bracket": "7-4",
+  "number": "Expo-0092"
  },
  {
   "name": "Tariq Trialby",
@@ -1077,7 +1022,8 @@
   "category": "Hypothesis",
   "title": "TEST - A low-cost air quality sensor",
   "section": "Grades 7-8",
-  "number": "186"
+  "bracket": "7-2",
+  "number": "Hyp-0122"
  },
  {
   "name": "Thandi Draftman",
@@ -1085,7 +1031,8 @@
   "category": "Hypothesis",
   "title": "TEST - An app that reminds you to drink water",
   "section": "Grades 5-6",
-  "number": "133"
+  "bracket": "5-4",
+  "number": "Hyp-0095"
  },
  {
   "name": "Thandi Exampleby",
@@ -1093,23 +1040,26 @@
   "category": "Hypothesis",
   "title": "TEST - Paper airplane wing designs",
   "section": "Grades 7-8",
-  "number": "199"
+  "bracket": "8-1",
+  "number": "Hyp-0044"
  },
  {
   "name": "Thandi Placeholder",
-  "grade": "4",
+  "grade": "5",
   "category": "Hypothesis",
   "title": "TEST - Cleaning water with homemade filters",
-  "section": "Grade 4",
-  "number": "159"
+  "section": "Grades 5-6",
+  "bracket": "5-1",
+  "number": "Hyp-0004"
  },
  {
   "name": "Thandi Sandbox",
   "grade": "10",
   "category": "Hypothesis",
-  "title": "TEST - Does music help plants grow?",
+  "title": "TEST - Solar oven efficiency",
   "section": "Grades 9-10",
-  "number": "126"
+  "bracket": "10-1",
+  "number": "Hyp-0002"
  },
  {
   "name": "Trey Pilotte",
@@ -1117,7 +1067,8 @@
   "category": "Hypothesis",
   "title": "TEST - Which bridge shape holds the most weight?",
   "section": "Grades 7-8",
-  "number": "143"
+  "bracket": "8-2",
+  "number": "Hyp-0069"
  },
  {
   "name": "Trey Placeholder",
@@ -1125,7 +1076,8 @@
   "category": "Hypothesis",
   "title": "TEST - Wind turbine blade angles",
   "section": "Grade 4",
-  "number": "184"
+  "bracket": "4-1",
+  "number": "Hyp-0096"
  },
  {
   "name": "Trey Practise",
@@ -1133,7 +1085,8 @@
   "category": "Hypothesis",
   "title": "TEST - Which paper towel absorbs the most water?",
   "section": "Grades 5-6",
-  "number": "158"
+  "bracket": "6-3",
+  "number": "Hyp-0040"
  },
  {
   "name": "Trey Sandbox",
@@ -1141,7 +1094,8 @@
   "category": "Hypothesis",
   "title": "TEST - A backpack that charges your phone",
   "section": "Grades 5-6",
-  "number": "204"
+  "bracket": "5-3",
+  "number": "Hyp-0023"
  },
  {
   "name": "Xavier Fakewood",
@@ -1149,7 +1103,8 @@
   "category": "Hypothesis",
   "title": "TEST - Cleaning water with homemade filters",
   "section": "Grades 5-6",
-  "number": "252"
+  "bracket": "6-1",
+  "number": "Hyp-0073"
  },
  {
   "name": "Zora Dryrun",
@@ -1157,7 +1112,8 @@
   "category": "Hypothesis",
   "title": "TEST - Does music help plants grow?",
   "section": "Grades 5-6",
-  "number": "155"
+  "bracket": "6-2",
+  "number": "Hyp-0088"
  },
  {
   "name": "Zora Exampleby",
@@ -1165,15 +1121,8 @@
   "category": "Hypothesis",
   "title": "TEST - Soil pH and bean sprouts",
   "section": "Grades 5-6",
-  "number": "153"
- },
- {
-  "name": "Zora Stubbs",
-  "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - Which bridge shape holds the most weight?",
-  "section": "Expo - Invention",
-  "number": "108"
+  "bracket": "5-3",
+  "number": "Hyp-0074"
  },
  {
   "name": "Zora Testwell",
@@ -1181,15 +1130,17 @@
   "category": "Hypothesis",
   "title": "TEST - How salt changes the freezing point of water",
   "section": "Grades 5-6",
-  "number": "241"
+  "bracket": "5-3",
+  "number": "Hyp-0087"
  },
  {
   "name": "Zora Trialby",
-  "grade": "9",
-  "category": "Hypothesis",
-  "title": "TEST - An app that reminds you to drink water",
-  "section": "Grades 9-10",
-  "number": "127"
+  "grade": "8",
+  "category": "Expo - Environmental",
+  "title": "TEST - Composting with worms",
+  "section": "Expo - Environmental",
+  "bracket": "8-2",
+  "number": "Expo-0077"
  },
  {
   "name": "Zuri Mockford",
@@ -1197,7 +1148,8 @@
   "category": "Hypothesis",
   "title": "TEST - Solar oven efficiency",
   "section": "Grade 4",
-  "number": "144"
+  "bracket": "4-3",
+  "number": "Hyp-0078"
  },
  {
   "name": "Zuri Prototype",
@@ -1205,15 +1157,8 @@
   "category": "Hypothesis",
   "title": "TEST - Soil pH and bean sprouts",
   "section": "Grades 5-6",
-  "number": "181"
- },
- {
-  "name": "Zuri Rehearsal",
-  "grade": "9",
-  "category": "Expo - Invention",
-  "title": "TEST - A low-cost air quality sensor",
-  "section": "Expo - Invention",
-  "number": "176"
+  "bracket": "5-4",
+  "number": "Hyp-0063"
  },
  {
   "name": "Zuri Sandbox",
@@ -1221,14 +1166,7 @@
   "category": "Hypothesis",
   "title": "TEST - Composting with worms",
   "section": "Grades 5-6",
-  "number": "221"
- },
- {
-  "name": "Zuri Specimen",
-  "grade": "10",
-  "category": "Expo - Invention",
-  "title": "TEST - Sorting recycling with a robot arm",
-  "section": "Expo - Invention",
-  "number": "206"
+  "bracket": "6-2",
+  "number": "Hyp-0097"
  }
 ]

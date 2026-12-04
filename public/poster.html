@@ -17,36 +17,67 @@
   .bar { text-align: center; margin: 16px; }
   .bar button { font: inherit; font-weight: 650; padding: 12px 20px; border-radius: 12px; border: 0; background: #0b6e4f; color: #fff; }
   .warn { color: #b42318; font-size: 15px; }
+  .bar button.ghost { background: #fff; color: #14213d; border: 1.5px solid #d9dee7; margin-left: 8px; }
+  /* The one-page map for judge packets: QR code beside the heading, gym map underneath. */
+  #mapPart { display: none; }
+  body.sheet-mode .sheet { max-width: 10.2in; padding: 0.35in; text-align: left; }
+  body.sheet-mode .head { display: flex; gap: 18px; align-items: center; }
+  body.sheet-mode .head > div { flex: 1; }
+  body.sheet-mode img.logo { height: 0.8in; }
+  body.sheet-mode h1 { font-size: 26px; margin: 4px 0; }
+  body.sheet-mode p.lead { font-size: 15px; margin: 0 0 4px; }
+  body.sheet-mode #qr svg { width: 1.9in; height: 1.9in; }
+  body.sheet-mode ol { font-size: 14px; line-height: 1.4; margin: 4px 0; }
+  body.sheet-mode #mapPart { display: block; margin-top: 10px; }
+  body.sheet-mode #map svg { width: 100%; height: auto; border: 1px solid #d9dee7; border-radius: 8px; }
+  body.sheet-mode .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-top: 6px; }
+  body.sheet-mode .legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid #2b2f36; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+  .map-table rect.body { stroke: #2b2f36; stroke-width: .18; } .map-table text { font-weight: 700; }
+  .map-table .spot { stroke: #2b2f36; stroke-width: .14; fill-opacity: .35; }
+  @page { margin: 0.4in; }
+  @media print { body.sheet-mode { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   @media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0 auto; border-radius: 0; } }
 </style>
 </head>
 <body>
-<div class="bar"><button onclick="print()">Print this poster</button></div>
+<div class="bar"><button onclick="print()">Print this page</button><button class="ghost" id="savePicture">Save QR as picture</button></div>
 <main class="sheet">
-  <img class="logo" src="/img/gsp-logo.png" alt="Greene Scholars Program">
-  <h1 id="headline">Judges: find your scholars</h1>
-  <p class="lead" id="lead">Scan to see every scholar's table and mark the entries you have judged.</p>
-  <div id="qr"></div>
-  <ol>
-    <li>Point your phone camera at the square.</li>
-    <li>Tap the link that pops up.</li>
-    <li>Type a name, project number or project.</li>
-  </ol>
+  <div class="head">
+    <div>
+      <img class="logo" src="/img/gsp-logo.png" alt="Greene Scholars Program">
+      <h1 id="headline">Judges: find your scholars</h1>
+      <p class="lead" id="lead">Scan to see every scholar's table and mark the entries you have judged.</p>
+      <ol>
+        <li>Point your phone camera at the square.</li>
+        <li>Tap the link that pops up.</li>
+        <li id="step3">Pick your bracket, or type a name or Entry ID.</li>
+      </ol>
+    </div>
+    <div id="qr"></div>
+  </div>
+  <div id="mapPart">
+    <div id="map"></div>
+    <div id="legend" class="legend"></div>
+  </div>
   <p class="url" id="url"></p>
   <p class="warn" id="warn"></p>
 </main>
 <script src="/js/vendor/qrcode.js"></script>
+<script src="/js/common.js"></script>
 <script>
   // Two kinds of poster:
   //   poster.html#public      - for visitors: opens the public finder, no code
   //   poster.html#code=XXXX   - for judges: opens the judge view, already signed in
-  const isPublic = location.hash === "#public";
+  //   add &sheet to either one for the one-page version with the gym map (for judge packets)
+  const isPublic = location.hash.startsWith("#public");
+  const isSheet = location.hash.includes("sheet");
   const match = location.hash.match(/code=([^&]+)/);
   const code = match ? decodeURIComponent(match[1]) : "";
   const link = isPublic ? location.origin + "/" : location.origin + "/judge.html#code=" + encodeURIComponent(code);
   if (isPublic) {
     document.getElementById("headline").textContent = "Find a scholar";
     document.getElementById("lead").textContent = "Scan to find any scholar's table on the gym map.";
+    document.getElementById("step3").textContent = "Type a name, Entry ID or project.";
   }
   if (!isPublic && !code) {
     document.getElementById("warn").textContent = "No judge code given. Open this page from the check-in desk (QR code posters).";
@@ -55,7 +86,34 @@
     qr.addData(link);
     qr.make();
     document.getElementById("qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
+    // "Save QR as picture": a PNG that can be pasted into a programme or a slide.
+    document.getElementById("savePicture").addEventListener("click", () => {
+      const cells = qr.getModuleCount();
+      const size = 16; // pixels per little square
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = (cells + 8) * size;
+      const pen = canvas.getContext("2d");
+      pen.fillStyle = "#fff";
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.fillStyle = "#000";
+      for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) if (qr.isDark(r, c)) pen.fillRect((c + 4) * size, (r + 4) * size, size, size);
+      const a = document.createElement("a");
+      a.download = isPublic ? "science-fair-finder-public-qr.png" : "science-fair-finder-judge-qr.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
     document.getElementById("url").textContent = isPublic ? location.origin : location.origin + "/judge.html  ·  judge code: " + code;
+  }
+  // The one-page version: draw this year's gym map under the QR code.
+  if (isSheet) {
+    document.body.classList.add("sheet-mode");
+    (async () => {
+      const events = await (await fetch("/layouts/index.json")).json();
+      const layout = await SFF.loadLayout((events.find((e) => e.default) || events[0]).id);
+      SFF.drawMap(document.getElementById("map"), layout, {});
+      SFF.drawLegend(document.getElementById("legend"), layout);
+      document.getElementById("headline").textContent = (isPublic ? "Find a scholar - " : "Judges: find your scholars - ") + layout.venue;
+    })();
   }
 </script>
 </body>

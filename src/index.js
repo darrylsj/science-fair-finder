@@ -72,6 +72,18 @@ export class FairRoom extends DurableObject {
     } catch {
       // column already exists
     }
+    // Added for 2027: the judging bracket (like "7-2"), an optional seat letter, and where the
+    // scholar is today: "" = not arrived yet, "here" = arrived, "absent" = not coming.
+    // A table can now be given BEFORE the fair (the seating plan); arriving is a separate step.
+    for (const column of ["bracket", "seat", "status"]) {
+      try {
+        this.sql.exec(`ALTER TABLE students ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+        // Rosters saved by the older version: having a table meant "checked in".
+        if (column === "status") this.sql.exec("UPDATE students SET status = 'here' WHERE table_id IS NOT NULL");
+      } catch {
+        // column already exists
+      }
+    }
     // Which judges have judged which entries. A "judge" here is one phone or tablet
     // (each device gets a random id), so nobody has to create an account.
     this.sql.exec(`
@@ -114,14 +126,16 @@ export class FairRoom extends DurableObject {
 
   // ---------- helpers ----------
 
-  // The roster for one fair. Visitors (the public view) get names, projects and tables only.
+  // The roster for one fair. Visitors (the public view) get names, projects, brackets and tables only.
+  // They are never told a scholar is absent - to a visitor that scholar is simply "not here yet".
   // Judges and the desk also get the "judged" dots: how many judges have marked each entry,
   // and whether this device is one of them.
   listStudents(event, role, device) {
     if (role === "visitor") {
       return this.sql
         .exec(
-          `SELECT id, project_no AS number, name, grade, category, title, section, table_id AS "table"
+          `SELECT id, project_no AS number, name, grade, category, title, section, bracket, seat,
+                  table_id AS "table", CASE WHEN status = 'here' THEN 'here' ELSE '' END AS status
            FROM students WHERE event = ? ORDER BY name COLLATE NOCASE`,
           event
         )
@@ -129,8 +143,8 @@ export class FairRoom extends DurableObject {
     }
     return this.sql
       .exec(
-        `SELECT s.id, s.project_no AS number, s.name, s.grade, s.category, s.title, s.section,
-                s.table_id AS "table", s.checked_in_at AS checkedInAt, s.checked_in_by AS "by",
+        `SELECT s.id, s.project_no AS number, s.name, s.grade, s.category, s.title, s.section, s.bracket, s.seat,
+                s.status, s.table_id AS "table", s.checked_in_at AS checkedInAt, s.checked_in_by AS "by",
                 (SELECT COUNT(*) FROM judged j WHERE j.student_id = s.id) AS judged,
                 EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.device = ?) AS mine
          FROM students s WHERE s.event = ? ORDER BY s.name COLLATE NOCASE`,
@@ -168,9 +182,10 @@ export class FairRoom extends DurableObject {
     const name = clean(row.name, 80);
     if (!name) return false;
     const table = clean(row.table, 12) || null;
+    const status = row.status === "here" || row.status === "absent" ? row.status : "";
     this.sql.exec(
-      `INSERT INTO students (event, project_no, name, grade, category, title, section, table_id, checked_in_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO students (event, project_no, name, grade, category, title, section, bracket, seat, status, table_id, checked_in_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       event,
       clean(row.number, 16),
       name,
@@ -178,10 +193,66 @@ export class FairRoom extends DurableObject {
       clean(row.category, 40),
       clean(row.title, 160),
       clean(row.section, 40),
+      clean(row.bracket, 12),
+      clean(row.seat, 4).toUpperCase(),
+      status,
       table,
-      table ? Date.now() : null
+      status === "here" ? Date.now() : null
     );
     return true;
+  }
+
+  // Which area of the gym a scholar belongs in. The map file lists its areas and the grades
+  // each one holds; older maps fall back to the "section" column of the roster.
+  areaFor(layout, row) {
+    if (row.section && layout.tables.some((t) => t.section === row.section)) return row.section;
+    const grade = String(row.grade).trim();
+    const area = (layout.areas || []).find((a) => (a.grades || []).includes(grade));
+    return area ? area.name : null;
+  }
+
+  // The first display-board spot (A, B, C, D) at a table that nobody else has.
+  // Returns "" for maps without board spots, or when the table is full.
+  freeSeat(event, layout, tableId, exceptId) {
+    const table = layout && layout.slots ? layout.tables.find((t) => t.id === tableId) : null;
+    if (!table) return "";
+    const taken = this.sql
+      .exec("SELECT seat FROM students WHERE event = ? AND table_id = ? AND id != ?", event, tableId, exceptId)
+      .toArray()
+      .map((row) => row.seat);
+    return "ABCDEFGH".slice(0, table.capacity).split("").find((letter) => !taken.includes(letter)) || "";
+  }
+
+  // The seating plan: gives a table to every scholar who does not have one yet.
+  // Scholars are placed grade area by grade area, in bracket order, so the scholars
+  // one judging team has to visit end up at the same or neighbouring tables.
+  // redo: true first takes away the table of everyone who has not arrived.
+  async planSeats(event, redo) {
+    const layout = await this.readAsset(`/layouts/${event}.json`);
+    if (!layout) return null;
+    if (redo) this.sql.exec("UPDATE students SET table_id = NULL, seat = '' WHERE event = ? AND status != 'here'", event);
+    const rows = this.sql
+      .exec("SELECT id, name, grade, section, bracket, table_id FROM students WHERE event = ?", event)
+      .toArray();
+    const used = {}; // table id -> scholars already there
+    for (const row of rows) if (row.table_id) used[row.table_id] = (used[row.table_id] || 0) + 1;
+    const waiting = rows.filter((row) => !row.table_id);
+    const inOrder = (a, b) =>
+      a.bracket.localeCompare(b.bracket, undefined, { numeric: true }) || a.name.localeCompare(b.name);
+    let placed = 0;
+    let noRoom = 0;
+    for (const row of waiting.sort(inOrder)) {
+      const area = this.areaFor(layout, row);
+      const table = layout.tables.find((t) => t.section === area && (used[t.id] || 0) < t.capacity);
+      if (!table) {
+        noRoom++;
+        continue;
+      }
+      used[table.id] = (used[table.id] || 0) + 1;
+      this.sql.exec("UPDATE students SET table_id = ?, seat = ? WHERE id = ?", table.id, this.freeSeat(event, layout, table.id, row.id), row.id);
+      placed++;
+    }
+    return { placed, noRoom };
   }
 
   // ---------- request router ----------
@@ -227,7 +298,8 @@ export class FairRoom extends DurableObject {
 
     const match = path.match(/^\/api\/events\/([a-z0-9-]{1,20})\/([a-z]+)(?:\/(\d+))?$/);
     if (!match) return json({ error: "Not found" }, 404);
-    const [, event, action, idText] = match;
+    const [, event, firstAction, idText] = match;
+    let action = firstAction;
 
     // Anyone can read the list (the public view needs no password).
     if (action === "students" && method === "GET") {
@@ -261,19 +333,61 @@ export class FairRoom extends DurableObject {
     if (role !== "admin") return json({ error: "This needs the admin code." }, 403);
     if (method !== "POST" && method !== "DELETE") return json({ error: "Not found" }, 404);
 
-    // Check a scholar in at a table (or send table: null to undo).
+    // The older desk page sent "checkin" with a table (or null to undo). Still understood,
+    // in case a tablet has the old page saved.
     if (action === "checkin" && method === "POST") {
-      const id = Number(body.id);
       const table = clean(body.table, 12) || null;
-      const existing = this.sql.exec("SELECT id FROM students WHERE id = ? AND event = ?", id, event).toArray();
-      if (existing.length === 0) return json({ error: "Scholar not found." }, 404);
+      body = { id: body.id, table, status: table ? "here" : "", by: body.by };
+      action = "update";
+    }
+
+    // Change one scholar. Send only what should change:
+    //   status: "here" (arrived), "absent", or "" (not arrived yet)
+    //   table:  a table number, or null for no table
+    //   seat:   an optional seat letter
+    if (action === "update" && method === "POST") {
+      const id = Number(body.id);
+      const found = this.sql.exec("SELECT table_id, seat, status, checked_in_at FROM students WHERE id = ? AND event = ?", id, event).toArray();
+      if (found.length === 0) return json({ error: "Scholar not found." }, 404);
+      const before = found[0];
+      let table = before.table_id;
+      let seat = before.seat;
+      let status = before.status;
+      if ("table" in body) {
+        table = clean(body.table, 12) || null;
+        // A new table means a new board spot: take the first free one.
+        if (table !== before.table_id) seat = table ? this.freeSeat(event, await this.readAsset(`/layouts/${event}.json`), table, id) : "";
+      }
+      if ("seat" in body) seat = clean(body.seat, 4).toUpperCase();
+      if ("status" in body) {
+        if (!["", "here", "absent"].includes(body.status)) return json({ error: "Unknown status." }, 400);
+        status = body.status;
+      }
+      const justArrived = status === "here" && before.status !== "here";
       this.sql.exec(
-        "UPDATE students SET table_id = ?, checked_in_at = ?, checked_in_by = ? WHERE id = ?",
+        "UPDATE students SET table_id = ?, seat = ?, status = ?, checked_in_at = ?, checked_in_by = ? WHERE id = ?",
         table,
-        table ? Date.now() : null,
-        table ? clean(body.by, 30) || null : null,
+        seat,
+        status,
+        status === "here" ? (justArrived ? Date.now() : before.checked_in_at) : null,
+        status === "here" ? clean(body.by, 30) || null : null,
         id
       );
+      this.broadcast(event);
+      return json({ ok: true });
+    }
+
+    // Make (or remake) the seating plan.
+    if (action === "plan" && method === "POST") {
+      const result = await this.planSeats(event, Boolean(body.redo));
+      if (!result) return json({ error: "There is no map for this fair." }, 404);
+      this.broadcast(event);
+      return json({ ok: true, ...result });
+    }
+
+    // Take every table away again (arrivals are kept).
+    if (action === "unplan" && method === "POST") {
+      this.sql.exec("UPDATE students SET table_id = NULL, seat = '' WHERE event = ?", event);
       this.broadcast(event);
       return json({ ok: true });
     }
@@ -301,40 +415,63 @@ export class FairRoom extends DurableObject {
       }
       const rows = Array.isArray(body.rows) ? body.rows.slice(0, MAX_STUDENTS_PER_EVENT) : [];
       if (rows.length === 0) return json({ error: "No rows found in that file." }, 400);
-      if (body.replace) this.sql.exec("DELETE FROM students WHERE event = ?", event);
+      // mode "replace": start over.  "add": keep everyone, add these rows.
+      // mode "merge": match on project number (or name) and update that scholar, add the rest.
+      //   Merge is how brackets and late sign-ups are added without losing arrivals or judged marks.
+      const mode = body.mode || (body.replace ? "replace" : "add");
+      if (mode === "replace") this.sql.exec("DELETE FROM students WHERE event = ?", event);
       let added = 0;
-      for (const row of rows) if (this.insertStudent(event, row)) added++;
+      let updated = 0;
+      for (const row of rows) {
+        let match = [];
+        if (mode === "merge") {
+          const number = clean(row.number, 16);
+          const name = clean(row.name, 80);
+          if (number) match = this.sql.exec("SELECT id FROM students WHERE event = ? AND project_no = ? COLLATE NOCASE", event, number).toArray();
+          if (match.length === 0 && name) match = this.sql.exec("SELECT id FROM students WHERE event = ? AND name = ? COLLATE NOCASE", event, name).toArray();
+        }
+        if (match.length === 1) {
+          // Only columns that have something in them are changed.
+          const columns = { project_no: [row.number, 16], name: [row.name, 80], grade: [row.grade, 12], category: [row.category, 40],
+            title: [row.title, 160], section: [row.section, 40], bracket: [row.bracket, 12], table_id: [row.table, 12], seat: [row.seat, 4] };
+          const layout = await this.readAsset(`/layouts/${event}.json`);
+          for (const [column, [value, max]] of Object.entries(columns)) {
+            const text = clean(value, max);
+            if (!text || column === "project_no") continue; // the Entry ID is what we matched on
+            this.sql.exec(`UPDATE students SET ${column} = ? WHERE id = ?`, column === "seat" ? text.toUpperCase() : text, match[0].id);
+            // A new table without a seat letter: take the first free board spot there.
+            if (column === "table_id" && !clean(row.seat, 4)) {
+              this.sql.exec("UPDATE students SET seat = ? WHERE id = ?", this.freeSeat(event, layout, text, match[0].id), match[0].id);
+            }
+          }
+          updated++;
+        } else if (this.insertStudent(event, { ...row, status: "" })) added++;
+      }
       this.tidyJudged();
       this.broadcast(event);
-      return json({ ok: true, added });
+      return json({ ok: true, added, updated });
     }
 
-    // Load the fake roster that ships with the app. simulate: true also seats everyone.
+    // Load the fake roster that ships with the app, with a seating plan.
+    // simulate: true also pretends the fair is under way: most scholars arrived, a few absent.
     if (action === "seed" && method === "POST") {
       const roster = await this.readAsset(`/testdata/roster-${event}.json`);
-      const layout = await this.readAsset(`/layouts/${event}.json`);
-      if (!roster || !layout) return json({ error: "No test data for this event." }, 404);
+      if (!roster) return json({ error: "No test data for this event." }, 404);
       this.sql.exec("DELETE FROM students WHERE event = ?", event);
-      const seats = {}; // table id -> seats used
-      for (const row of roster) {
-        let table = null;
-        if (body.simulate) {
-          const open = layout.tables.find((t) => t.section === row.section && (seats[t.id] || 0) < t.capacity);
-          if (open) {
-            seats[open.id] = (seats[open.id] || 0) + 1;
-            table = open.id;
-          }
-        }
-        this.insertStudent(event, { ...row, table });
-      }
+      roster.forEach((row, i) => {
+        let status = "";
+        if (body.simulate) status = i % 20 === 7 ? "absent" : i % 20 === 3 || i % 20 === 12 ? "" : "here";
+        this.insertStudent(event, { ...row, table: null, status });
+      });
+      await this.planSeats(event, false);
       this.tidyJudged();
       this.broadcast(event);
       return json({ ok: true, added: roster.length });
     }
 
-    // Clear every check-in but keep the roster.
+    // Mark everyone as "not arrived yet" again. The roster and the seating plan stay.
     if (action === "reset" && method === "POST") {
-      this.sql.exec("UPDATE students SET table_id = NULL, checked_in_at = NULL, checked_in_by = NULL WHERE event = ?", event);
+      this.sql.exec("UPDATE students SET status = '', checked_in_at = NULL, checked_in_by = NULL WHERE event = ?", event);
       this.broadcast(event);
       return json({ ok: true });
     }

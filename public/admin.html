@@ -33,25 +33,39 @@
     <section id="assign" class="assign" hidden>
       <b id="assignName"></b>
       <p id="assignInfo"></p>
-      <form id="assignForm" class="row">
-        <input id="assignTable" type="text" inputmode="numeric" placeholder="Table #" aria-label="Table number">
-        <button class="btn">Check in</button>
-        <button id="assignUndo" class="btn ghost small" type="button">Undo check-in</button>
+      <div class="row">
+        <button id="assignHere" class="btn" type="button">&#10003; Arrived</button>
+        <button id="assignAbsent" class="btn warn small" type="button">Absent</button>
+        <button id="assignUndo" class="btn ghost small" type="button">Not here yet</button>
         <button id="assignCancel" class="btn ghost small" type="button">Close</button>
+      </div>
+      <form id="assignForm" class="row" style="margin-top:8px">
+        <input id="assignTable" type="text" inputmode="numeric" placeholder="Table #" aria-label="Table number">
+        <button class="btn small">Arrived at this table</button>
+        <button id="assignPlan" class="btn ghost small" type="button">Change table only</button>
       </form>
     </section>
 
     <section class="card">
       <div class="status"><span id="dot" class="dot"></span><span id="status" role="status">Connecting...</span></div>
-      <input id="q" type="search" enterkeyhint="search" placeholder="Name or project number" autocomplete="off" aria-label="Search scholars by name or project number">
+      <div class="stations" id="stations" aria-label="Show only these grades">
+        <button data-g="" class="on">All grades</button>
+        <button data-g="3,4">3-4</button>
+        <button data-g="5,6">5-6</button>
+        <button data-g="7,8">7-8</button>
+        <button data-g="9,10">9-10</button>
+      </div>
+      <input id="q" type="search" enterkeyhint="search" placeholder="Name or Entry ID" autocomplete="off" aria-label="Search scholars by name or Entry ID">
       <div class="tabs" id="tabs">
         <button data-f="waiting" class="on">Waiting</button>
-        <button data-f="seated">Checked in</button>
+        <button data-f="here">Arrived</button>
+        <button data-f="absent">Absent</button>
         <button data-f="all">Everyone</button>
       </div>
       <div id="results" class="results" role="group" aria-label="Matching scholars"></div>
       <p id="more" class="hint"></p>
-      <p class="hint kbd-hint">With a keyboard: type a name, <kbd>Enter</kbd>, type the table number, <kbd>Enter</kbd>.</p>
+      <p class="hint">Tap <b>&#10003; Arrived</b> when a scholar checks in - their table comes from the seating plan. Tap the name instead to mark them absent or move them.</p>
+      <p class="hint kbd-hint">With a keyboard: type a name, <kbd>Enter</kbd>, then <kbd>Enter</kbd> again to mark them arrived.</p>
     </section>
 
     <section class="card after">
@@ -65,8 +79,9 @@
         <form id="addForm">
           <div class="row"><input id="addName" type="text" placeholder="Full name" required></div>
           <div class="row">
-            <input id="addNumber" type="text" placeholder="Project #" style="flex:1;width:auto">
+            <input id="addNumber" type="text" placeholder="Entry ID" style="flex:2;width:auto">
             <input id="addGrade" type="text" placeholder="Grade" style="flex:1;width:auto">
+            <input id="addBracket" type="text" placeholder="Bracket" style="flex:1;width:auto">
             <input id="addCategory" type="text" placeholder="Category" style="flex:2;width:auto">
           </div>
           <div class="row"><button class="btn small">Add</button></div>
@@ -76,13 +91,19 @@
 
     <section class="card after">
       <details>
-        <summary>QR code posters</summary>
-        <p class="hint"><b>Visitors</b> scan theirs and land on the public finder - no password. <b>Judges</b> scan theirs and are signed in to the judge view, where they can mark entries as judged.</p>
-        <div class="row"><button id="qrPublic" class="btn ghost small" type="button">Visitor poster</button></div>
+        <summary>Things to print</summary>
+        <p class="hint"><b>Visitors</b> scan their QR code and land on the public finder - no password. <b>Judges</b> scan theirs and are signed in to the judge view.</p>
+        <div class="row">
+          <button id="qrPublic" class="btn ghost small" type="button">Visitor poster</button>
+          <button id="qrPublicSheet" class="btn ghost small" type="button">Visitor map page</button>
+        </div>
         <div class="row">
           <input id="qrCode" type="text" autocomplete="off" autocapitalize="none" placeholder="Judge code" style="flex:1;width:auto" aria-label="Judge code">
           <button id="qrGo" class="btn small" type="button">Judge poster</button>
+          <button id="qrSheet" class="btn small" type="button">Judge packet map</button>
         </div>
+        <p class="hint">The <b>judge packet map</b> is one page with the gym map and the judge QR code - it can replace the gym layout page in each packet. Every poster also has a "Save QR as picture" button, for pasting into the public-viewing programme.</p>
+        <div class="row"><button id="lists" class="btn ghost small" type="button">Check-in lists, table cards and bracket lists</button></div>
       </details>
     </section>
 
@@ -93,16 +114,27 @@
           <button id="seed" class="btn ghost small" type="button">Load fake test roster</button>
           <button id="simulate" class="btn ghost small" type="button">Fake roster, everyone seated</button>
         </div>
+        <h2 style="margin-top:18px">Seating plan</h2>
+        <p class="hint">Gives every scholar a table in their grade's area, with bracket-mates next to each other. Do this before the fair, once brackets are loaded. Scholars who already have a table keep it.</p>
         <div class="row">
-          <button id="reset" class="btn danger small" type="button">Clear all check-ins</button>
+          <button id="plan" class="btn small" type="button">Seat everyone without a table</button>
+          <button id="replan" class="btn ghost small" type="button">Redo the whole plan</button>
+          <button id="unplan" class="btn danger small" type="button">Clear the plan</button>
+        </div>
+        <div class="row">
+          <button id="reset" class="btn danger small" type="button">Clear all arrivals</button>
           <button id="clear" class="btn danger small" type="button">Delete this roster</button>
         </div>
         <h2 style="margin-top:18px">Upload the real roster (CSV)</h2>
-        <p class="hint">Columns: <b>name</b> (or first name + last name), number, grade, category, title, section, table. Only name is required. Export from Judgify or a Google Sheet, then choose the file or paste it here.</p>
+        <p class="hint">Columns: <b>name</b> (or first name + last name), number (the Entry ID), grade, category, title, bracket, table, seat. Only name is required. To add brackets later, upload a file with just <b>number</b> and <b>bracket</b> and choose "Update". Export from Judgify or a Google Sheet, then choose the file or paste it here.</p>
         <div class="row"><input id="csvFile" type="file" accept=".csv,text/csv"></div>
         <div class="row"><textarea id="csvText" placeholder="name,grade,category,title"></textarea></div>
         <div class="row">
-          <label><input id="csvReplace" type="checkbox" checked> Replace the current roster</label>
+          <select id="csvMode" class="plain" style="flex:1;width:auto" aria-label="What to do with this file">
+            <option value="merge">Update scholars already here, add new ones</option>
+            <option value="replace">Replace the whole roster</option>
+            <option value="add">Add these as new scholars</option>
+          </select>
           <button id="csvGo" class="btn small" type="button">Upload</button>
         </div>
         <p class="hint viewlinks"><a href="#" id="signout">Sign out of this device</a></p>
@@ -123,7 +155,7 @@
       <div id="map" class="mapwrap"></div>
       <div id="legend" class="legend"></div>
       <p id="turnNote" class="hint" hidden>The room is turned sideways so the tables are bigger on your phone. Turn the phone sideways to match the printed map.</p>
-      <p id="tableInfo" class="hint">Pick a scholar, tap the map to zoom in, then tap their table. The small numbers show how many scholars are at each table.</p>
+      <p id="tableInfo" class="hint">The small squares are display boards: pale = free, shaded = in the seating plan, solid = arrived. To move a scholar, tap their name, then tap a table.</p>
     </section>
    </div>
   </div>

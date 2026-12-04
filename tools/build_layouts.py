@@ -20,6 +20,11 @@ from pathlib import Path
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "public" / "layouts"
 
+# The committee's grade colours (the same ones used on judge packets and table signs):
+# grade 3 green, 4 red, 5 orange, 6 yellow, 7 blue, 8 purple, 9 white, 10 black.
+G_GREEN, G_RED, G_ORANGE, G_YELLOW = "#16b877", "#e03131", "#f08c00", "#ffe066"
+G_BLUE, G_PURPLE, G_WHITE, G_BLACK = "#1c7ed6", "#7048e8", "#ffffff", "#16181d"
+
 # Colors copied from the 2026 drawing.
 GREEN, PINK = "#16b877", "#f43f6b"
 ORANGE, YELLOW = "#ffab7a", "#ffe97a"
@@ -69,9 +74,20 @@ def make_2026():
         (44, 9, 3, inv, BLACK), (45, 10, 3, inv, BLACK), (46, 11, 3, inv, BLACK),
     ]
     tables = [table(n, col[c], row[r], sec, color) for (n, c, r, sec, color) in spots]
+    # How many display boards fit at each table, counted from the squares on
+    # Bellarmine_Gym_2026ScienceFair.pdf: four at most tables, one at tables 10, 28 and 34,
+    # and two at each Expo table (35-46).
+    for t in tables:
+        number = int(t["id"])
+        t["capacity"] = 1 if number in (10, 28, 34) else 2 if number >= 35 else 4
 
     return {
         "id": "2026",
+        "slots": True,  # draw a small square for each display board, like the drawing
+        "areas": [
+            {"name": g3, "grades": ["3"]}, {"name": g4, "grades": ["4"]}, {"name": g56, "grades": ["5", "6"]},
+            {"name": g78, "grades": ["7", "8"]}, {"name": g910, "grades": ["9", "10"]},
+        ],
         "name": "2026 - Bellarmine Gym",
         "venue": "Bellarmine College Preparatory gym",
         "date": "2026-01-24",
@@ -103,42 +119,52 @@ def make_2026():
 def make_2027():
     """Bellarmine gym, January 23 2027.
 
-    DRAFT based on the 2026 Bellarmine map: same room, same 46 table positions and numbers.
-    New for 2027: there are NO separate Expo tables. Applied Engineering projects sit with
-    their grade, so the 12 tables that were Expo in 2026 (35-46) now belong to Grades 9-10
-    and the grade areas were widened to fit this year's sign-ups:
+    DRAFT based on the 2026 Bellarmine drawing (Bellarmine_Gym_2026ScienceFair.pdf):
+    same room, same 46 table positions and numbers, four display boards per table.
 
-        Grade 3      tables  1-4     Grades 7-8   tables 21-34
-        Grade 4      tables  5-8     Grades 9-10  tables 35-46
-        Grades 5-6   tables  9-20
+    New for 2027:
+      - There are NO separate Expo tables. Applied Engineering projects sit with their grade.
+      - Every grade has its own area, in the committee's grade colour.
+      - The number of tables per grade follows this year's sign-ups (4 scholars per table,
+        plus a spare table or two per grade for late sign-ups).
 
-    To move a boundary, change the numbers in AREAS below and run this script again.
+    To move a boundary, change the table numbers in AREAS below and run this script again.
     """
-    AREAS = [  # (first table, last table, area name, color)
-        (1, 4, "Grade 3", GREEN),
-        (5, 8, "Grade 4", PINK),
-        (9, 20, "Grades 5-6", ORANGE),
-        (21, 34, "Grades 7-8", BLUE),
-        (35, 46, "Grades 9-10", PURPLE),
+    AREAS = [  # (grade, colour name, colour, table numbers)
+        ("3", "green", G_GREEN, [1, 2, 3, 4]),
+        ("4", "red", G_RED, [5, 6, 7, 8]),
+        ("5", "orange", G_ORANGE, [11, 12, 13, 14, 15, 16, 17]),
+        ("6", "yellow", G_YELLOW, [18, 19, 20, 9, 10]),
+        ("7", "blue", G_BLUE, [21, 22, 23, 24, 25, 26, 27]),
+        ("8", "purple", G_PURPLE, [28, 29, 30, 31, 32, 33]),
+        ("9", "white", G_WHITE, [34, 35, 36, 37, 38, 39]),
+        ("10", "black", G_BLACK, [40, 41, 42, 43, 44, 45, 46]),
     ]
     layout = make_2026()
     layout["id"] = "2027"
     layout["name"] = "2027 - Bellarmine Gym"
     layout["date"] = "2027-01-23"
-    for t in layout["tables"]:
-        for first, last, name, color in AREAS:
-            if first <= int(t["id"]) <= last:
-                t["section"], t["color"] = name, color
+    by_number = {int(t["id"]): t for t in layout["tables"]}
+    tables = []
+    for grade, color_name, color, numbers in AREAS:
+        for number in numbers:  # tables are listed area by area, in the order they fill up
+            t = by_number[number]
+            t["section"], t["color"], t["capacity"] = "Grade " + grade, color, 4
+            tables.append(t)
+    layout["tables"] = tables
+    layout["areas"] = [
+        {"name": "Grade " + grade, "grades": [grade], "color": color, "colorName": color_name}
+        for grade, color_name, color, numbers in AREAS
+    ]
     layout["labels"] = [
-        {"text": "Grade 3", "x": 9.7, "y": 9.6, "color": GREEN},
-        {"text": "Grade 4", "x": 9.7, "y": 39.4, "color": PINK},
-        {"text": "Grades 5-6", "x": 31.0, "y": 9.6, "color": "#e8833f"},
-        {"text": "Grades 7-8", "x": 61.0, "y": 9.6, "color": "#1582b3"},
-        {"text": "Grades 9-10", "x": 91.9, "y": 9.6, "color": "#5b3fd6"},
+        {"text": "Grade 3", "x": 9.7, "y": 9.6}, {"text": "Grade 4", "x": 9.7, "y": 41.2},
+        {"text": "Grade 5", "x": 31.0, "y": 9.6}, {"text": "Grade 6", "x": 35.2, "y": 41.2},
+        {"text": "Grade 7", "x": 52.2, "y": 9.6}, {"text": "Grade 8", "x": 69.7, "y": 9.6},
+        {"text": "Grade 9", "x": 91.9, "y": 9.6}, {"text": "Grade 10", "x": 91.9, "y": 41.2},
+        # TO CONFIRM with the committee: which door judges come in by from the Library.
+        {"text": "\u2190 Main entrance", "x": 11.5, "y": 4.4, "size": 1.9, "color": "#b42318"},
     ]
-    layout["lines"] = [
-        [18.3, 10.4, 18.3, 67.5, "#9ca3af"], [43.8, 10.6, 43.8, 68.0, "#9ca3af"], [79.5, 11.5, 79.5, 68.0, "#9ca3af"],
-    ]
+    layout["lines"] = []
     return layout
 
 

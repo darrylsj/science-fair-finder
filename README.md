@@ -8,7 +8,7 @@ There are three views:
 |---|---|---|---|
 | **Public** | `/` | Families and visitors: search a scholar by name, project number or project, see the table on the map | none |
 | **Judge** | `/judge.html` | Judges: the same search, plus a **Mark as judged** button. Each judge who marks an entry adds a dot under it, so judges and the desk can see which entries have been judged | judge code (built into the judge QR poster) |
-| **Check-in desk** | `/admin.html` | One or two volunteers: pick a scholar, tap the table they set up at; upload the roster; print the QR posters | desk password |
+| **Check-in desk** | `/admin.html` | Check-in volunteers (one desk per grade pair): tap **Arrived** as each scholar checks in, mark no-shows absent; upload the roster and brackets; make the seating plan; print posters and lists | desk password |
 
 Every phone updates within a second or two of a check-in.
 
@@ -55,12 +55,25 @@ Once both exist the yellow banner disappears, the demo codes stop working, and r
 Nobody types an address: on the check-in page open **QR code posters** and print the **Visitor poster** (opens the public view)
 and the **Judge poster** (opens the judge view already signed in; the code rides after the `#`, which never leaves the phone).
 
+## Before fair day (new for 2027)
+
+1. **Upload the roster** (check-in desk > Roster tools). Columns: name, number (the Entry ID, like `Hyp-0042`), grade, category, title.
+2. **Add the brackets** when they are final: upload a file with just `number` and `bracket` (like `7-2`) and choose
+   "Update scholars already here". Nothing else is lost.
+3. **Make the seating plan**: "Seat everyone without a table". Each scholar gets a table in their grade's area and a
+   display-board spot (A to D), with bracket-mates next to each other. Move anyone by tapping their name, then a table.
+4. **Print** (check-in desk > Things to print): check-in lists for the four grade desks, table cards, bracket lists,
+   the one-page gym map with the judge QR code for judge packets, and the QR posters.
+
 ## On fair day
 
-1. Open `/admin.html`, enter the admin code, open **Roster tools** and upload the roster CSV
-   (columns: `name`, `number`, `grade`, `category`, `title`, optional `table`).
-2. As each scholar sets up: find their name, tap their table on the map.
-3. Judges search by name. "Not here yet" turns into a table number by itself when the scholar is checked in.
+1. Each check-in desk opens `/admin.html`, signs in, and taps its grades (3-4, 5-6, 7-8 or 9-10).
+2. When a scholar arrives, tap **Arrived** next to their name. Their table is already known, so that is the whole job.
+   Every tap has an Undo button.
+3. A scholar who is not coming: tap their name, then **Absent**. Judges see "Absent" and stop looking.
+4. Judges scan the QR code, pick their **bracket**, and see all of their scholars with table numbers, lit up on the map.
+   They tap "Mark as judged" as they go and see "judged 3 of 5".
+5. Visitors use the public view. It never says a scholar is absent, only "not here yet".
 
 ## Change a map or add a year
 

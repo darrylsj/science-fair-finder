@@ -9,6 +9,7 @@
   let map = null;
   let students = [];
   let selectedId = null;
+  let chosenBracket = ""; // the bracket picked from the drop-down, remembered on this phone
   let collapsed = false; // on a phone, hide the other matches once one is picked so the answer is at the top
   const isJudgeView = document.body.dataset.view === "judge";
   let mine = []; // ids of scholars this judge has looked up, remembered on this phone
@@ -91,13 +92,93 @@
         return;
       }
     }
-    const seated = students.filter((s) => s.table).length;
-    const summary = students.length ? `${seated} of ${students.length} scholars checked in` : "No roster loaded for this fair yet";
+    const here = students.filter((s) => s.status === "here").length;
+    const absent = students.filter((s) => s.status === "absent").length;
+    const summary = students.length
+      ? `${here} of ${students.length} scholars have arrived` + (absent ? ` · ${absent} absent` : "")
+      : "No roster loaded for this fair yet";
     $("#status").textContent = offlineSince ? `Offline - showing the list saved at ${SFF.clock(offlineSince)}. ${summary}.` : summary;
     $("#dot").classList.toggle("off", Boolean(offlineSince));
+    fillBrackets();
+    map.fill(students);
     renderResults();
+    renderBracket();
     renderFound();
     renderMine();
+  }
+
+  // ---------- judging brackets ----------
+
+  // The bracket being shown: one typed into the search box wins over the one in the drop-down.
+  function activeBracket() {
+    return SFF.bracketIn(students, $("#q").value) || (students.some((s) => s.bracket === chosenBracket) ? chosenBracket : "");
+  }
+
+  // Fills the drop-down with this fair's brackets (it stays hidden until the roster has brackets).
+  function fillBrackets() {
+    const list = SFF.bracketList(students);
+    $("#bracketBar").hidden = list.length === 0;
+    const select = $("#bracket");
+    if (select.options.length === list.length + 1) return (select.value = list.includes(chosenBracket) ? chosenBracket : "");
+    select.innerHTML = '<option value="">Choose...</option>';
+    for (const bracket of list) {
+      const option = document.createElement("option");
+      option.value = bracket;
+      option.textContent = bracket + "  (" + students.filter((s) => s.bracket === bracket).length + " scholars)";
+      select.appendChild(option);
+    }
+    select.value = list.includes(chosenBracket) ? chosenBracket : "";
+  }
+
+  // One row for a scholar: name, Entry ID, bracket, project, and the chip saying where they are.
+  function scholarRow(s, onPress) {
+    const row = document.createElement("div");
+    if (s.id === selectedId) row.className = "sel";
+    const who = document.createElement("div");
+    who.className = "who";
+    const name = document.createElement("b");
+    name.textContent = s.name;
+    if (s.number) {
+      const number = document.createElement("i");
+      number.textContent = "#" + s.number;
+      name.appendChild(number);
+    }
+    const sub = document.createElement("span");
+    sub.textContent = [s.grade && "Grade " + s.grade, s.category, s.bracket && "Bracket " + s.bracket].filter(Boolean).join(" · ");
+    const project = document.createElement("em");
+    project.textContent = s.title || "";
+    who.append(name, sub, project);
+    if (isJudgeView) who.appendChild(SFF.judgedDots(s)); // one dot per judge who has judged this entry
+    row.append(who, SFF.chip(SFF.chipFor(s)));
+    SFF.asButton(row, onPress);
+    return row;
+  }
+
+  // The card listing everyone in the chosen bracket, with how many this judge has finished.
+  function renderBracket() {
+    const bracket = activeBracket();
+    const group = students.filter((s) => s.bracket === bracket).sort((a, b) => String(a.number).localeCompare(String(b.number)));
+    $("#bracketCard").hidden = !bracket;
+    if (!bracket) return;
+    const coming = group.filter((s) => s.status !== "absent");
+    $("#bracketTitle").textContent = `Bracket ${bracket} · ${group.length} scholars`;
+    $("#bracketProgress").hidden = !isJudgeView;
+    if (isJudgeView) {
+      const done = coming.filter((s) => s.mine).length;
+      $("#bracketFill").style.width = (coming.length ? (100 * done) / coming.length : 0) + "%";
+      $("#bracketCount").textContent =
+        `You have judged ${done} of ${coming.length}` + (group.length > coming.length ? ` (${group.length - coming.length} absent)` : "");
+    }
+    const list = $("#bracketList");
+    list.innerHTML = "";
+    for (const s of group) list.appendChild(scholarRow(s, () => select(s.id, true)));
+    if (!selectedId) showBracketOnMap(false);
+  }
+
+  function showBracketOnMap(zoom) {
+    const bracket = activeBracket();
+    if (!bracket || !map) return;
+    map.highlightMany(students.filter((s) => s.bracket === bracket && s.table && s.status !== "absent"), zoom);
   }
 
   // Draws (or redraws) the map, turned a quarter turn on an upright phone.
@@ -116,6 +197,12 @@
     $("#mapTitle").textContent = layout.venue;
     selectedId = null;
     $("#q").value = "";
+    $("#bracket").innerHTML = "";
+    try {
+      chosenBracket = localStorage.getItem("sff-bracket-" + eventId) || "";
+    } catch {
+      chosenBracket = "";
+    }
     loadMine();
     await refresh();
   }
@@ -125,7 +212,9 @@
   function renderResults() {
     const list = $("#results");
     const query = $("#q").value;
-    const matches = SFF.search(students, query).slice(0, 8);
+    // A bracket typed into the box is shown in the bracket card instead of here.
+    const typedBracket = SFF.bracketIn(students, query);
+    const matches = typedBracket ? [] : SFF.search(students, query).slice(0, 8);
     list.innerHTML = "";
     if (collapsed && selectedId && !wide()) {
       if (matches.length > 1) {
@@ -140,33 +229,9 @@
       }
       return;
     }
-    $("#noMatch").hidden = !(query.trim() && matches.length === 0);
+    $("#noMatch").hidden = !(query.trim() && matches.length === 0) || Boolean(typedBracket);
     $("#howTo").hidden = Boolean(query.trim());
-    for (const s of matches) {
-      const li = document.createElement("div"); // one row in the results list
-      if (s.id === selectedId) li.className = "sel";
-      const who = document.createElement("div");
-      who.className = "who";
-      const name = document.createElement("b");
-      name.textContent = s.name;
-      if (s.number) {
-        const number = document.createElement("i");
-        number.textContent = "#" + s.number;
-        name.appendChild(number);
-      }
-      const sub = document.createElement("span");
-      sub.textContent = [s.grade && "Grade " + s.grade, s.category].filter(Boolean).join(" · ");
-      const project = document.createElement("em");
-      project.textContent = s.title || "";
-      who.append(name, sub, project);
-      if (isJudgeView) who.appendChild(SFF.judgedDots(s)); // one dot per judge who has judged this entry
-      const chip = document.createElement("span");
-      chip.className = "chip" + (s.table ? "" : " wait");
-      chip.textContent = s.table ? "Table " + s.table : "Not here yet";
-      li.append(who, chip);
-      SFF.asButton(li, () => select(s.id, true));
-      list.appendChild(li);
-    }
+    for (const s of matches) list.appendChild(scholarRow(s, () => select(s.id, true)));
     // Only one match? Show it straight away.
     if (matches.length === 1 && selectedId !== matches[0].id) select(matches[0].id, false);
   }
@@ -181,6 +246,7 @@
       saveMine();
     }
     renderResults();
+    renderBracket();
     renderFound(tapped);
     renderMine();
     if (tapped && document.activeElement) document.activeElement.blur(); // hide the phone keyboard
@@ -191,9 +257,14 @@
     $("#found").hidden = !s;
     if (!s) {
       map && map.highlight(null);
+      showBracketOnMap(false); // nobody picked: light the whole bracket again, if one is chosen
       return;
     }
     const table = layout.tables.find((t) => t.id === s.table);
+    // Tables are shared: say who else has a board at this one.
+    const mates = s.table ? students.filter((x) => x.table === s.table && x.id !== s.id && x.status !== "absent").map((x) => x.name) : [];
+    $("#foundMates").textContent = mates.length ? "Also at this table: " + mates.join(", ") : "";
+    const whereBits = [table && table.section + " area", s.seat && map.hasSpots && "board spot " + s.seat, s.bracket && "bracket " + s.bracket];
     $("#foundName").textContent = s.name + (s.number ? "  #" + s.number : "");
     $("#foundTitle").textContent = s.title || "";
     $("#foundDots").innerHTML = "";
@@ -205,18 +276,28 @@
       $("#judgedBtn").classList.toggle("done", Boolean(s.mine));
       $("#judgedInfo").textContent = others > 0 ? `${others} other judge${others === 1 ? " has" : "s have"} judged this entry` : "";
     }
-    $("#foundBig").classList.toggle("wait", !s.table);
-    if (s.table) {
+    $("#foundBig").classList.toggle("wait", s.status !== "here" && s.status !== "absent");
+    $("#foundBig").classList.toggle("absent", s.status === "absent");
+    if (s.status === "absent") {
+      // Marked as a no-show by the check-in desk: nothing to find.
+      $("#foundBig").firstElementChild.textContent = "";
+      $("#foundTable").textContent = "Absent";
+      $("#foundWhere").textContent = "Marked absent by the check-in desk - no need to look for this scholar.";
+      $("#foundMates").textContent = "";
+      map.highlight(null);
+    } else if (s.table) {
       $("#foundBig").firstElementChild.textContent = "Table";
       $("#foundTable").textContent = s.table;
-      $("#foundWhere").textContent = table ? table.section + " area" : "";
-      map.highlight(s.table, scroll);
+      $("#foundWhere").textContent =
+        (s.status === "here" ? "" : "Not here yet - this will be their table. ") + whereBits.filter(Boolean).join(" · ");
+      map.highlight(s.table, scroll, s.seat);
       // On a phone the map sits below the answer, so bring both into view.
       if (scroll && !wide()) $("#found").scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
       $("#foundBig").firstElementChild.textContent = "";
-      $("#foundTable").textContent = "Not checked in";
-      $("#foundWhere").textContent = "This page updates by itself when they arrive.";
+      $("#foundTable").textContent = s.status === "here" ? "Here" : "Not here yet";
+      $("#foundWhere").textContent =
+        s.status === "here" ? "Arrived, but no table recorded yet. Ask at Scholar/Judge Support." : "This page updates by itself when they arrive.";
       map.highlight(null);
     }
   }
@@ -239,8 +320,8 @@
         button.appendChild(dot);
       }
       const table = document.createElement("b");
-      table.textContent = s.table || "…";
-      if (!s.table) table.className = "wait";
+      table.textContent = s.status === "absent" ? "absent" : s.table || "…";
+      if (s.status !== "here") table.className = "wait";
       const remove = document.createElement("span");
       remove.className = "x";
       remove.textContent = "×";
@@ -258,9 +339,12 @@
   }
 
   function showTable(tableId) {
-    const here = students.filter((s) => s.table === tableId).map((s) => s.name);
+    const here = students
+      .filter((s) => s.table === tableId && s.status !== "absent")
+      .sort((a, b) => (a.seat || "").localeCompare(b.seat || ""))
+      .map((s) => (s.seat && map.hasSpots ? s.seat + " " : "") + s.name + (s.status === "here" ? "" : " (not here yet)"));
     const table = layout.tables.find((t) => t.id === tableId);
-    $("#tableInfo").textContent = `Table ${tableId} (${table.section}): ` + (here.length ? here.join(", ") : "nobody checked in yet");
+    $("#tableInfo").textContent = `Table ${tableId} (${table.section}): ` + (here.length ? here.join(", ") : "nobody yet");
   }
 
   // ---------- wiring ----------
@@ -269,7 +353,34 @@
     collapsed = false;
     selectedId = null;
     renderResults();
+    renderBracket();
     renderFound();
+  });
+  // Picking a bracket from the drop-down: remembered on this phone for the day.
+  $("#bracket").addEventListener("change", () => {
+    chosenBracket = $("#bracket").value;
+    try {
+      localStorage.setItem("sff-bracket-" + eventId, chosenBracket);
+    } catch {
+      // private browsing: it just lasts until the page closes
+    }
+    $("#q").value = "";
+    selectedId = null;
+    collapsed = false;
+    renderResults();
+    renderBracket();
+    renderFound();
+    showBracketOnMap(true);
+    if (chosenBracket && !wide()) $("#bracketCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#bracketAll").addEventListener("click", (e) => {
+    e.preventDefault();
+    selectedId = null;
+    renderResults();
+    renderBracket();
+    renderFound();
+    showBracketOnMap(true);
+    if (!wide()) $("#mapCard").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   // Mark (or un-mark) the selected entry as judged by this judge.
   $("#judgedBtn").addEventListener("click", async () => {
@@ -279,6 +390,7 @@
     s.judged = (s.judged || 0) + (done ? 1 : -1); // show it right away
     s.mine = done ? 1 : 0;
     renderResults();
+    renderBracket();
     renderFound();
     renderMine();
     try {
@@ -293,6 +405,7 @@
   window.addEventListener("resize", () => {
     if (!layout || SFF.portraitPhone() === mapTurned) return;
     drawMapNow();
+    map.fill(students);
     renderFound();
   });
 

@@ -48,9 +48,9 @@ const SFF = (() => {
 
   // Partial search. Every word typed must match the scholar somewhere:
   // the start of their project number, any part of their name, or any part of the project title.
-  // "zor", "wood", "112", "solar ov" and "table 45" all work.
+  // "zor", "wood", "112", "solar ov", "table 45" and a bracket like "7-2" all work.
   function search(students, query) {
-    let text = normalize(query).replace(/#/g, "");
+    let text = normalize(query).replace(/#/g, "").replace(/\bbracket\b/g, " ").replace(/\s+/g, " ").trim();
     let tableWanted = null;
     const tableMatch = text.match(/\b(?:table|tbl)\s*(\w+)/);
     if (tableMatch) {
@@ -65,11 +65,13 @@ const SFF = (() => {
       const name = normalize(s.name);
       const title = normalize(s.title);
       const number = normalize(s.number);
+      const bracket = normalize(s.bracket);
       const digits = number.replace(/\D/g, "").replace(/^0+/, ""); // "hyp-0104" -> "104"
       let score = 0;
       let ok = true;
       for (const word of words) {
-        if (number && number === word) score += 6;
+        if (bracket && bracket === word) score += 7;
+        else if (number && number === word) score += 6;
         else if (digits && /^\d+$/.test(word) && digits === word.replace(/^0+/, "")) score += 5;
         else if (number && (number.startsWith(word) || number.replace(/[^a-z0-9]/g, "").startsWith(word.replace(/[^a-z0-9]/g, "")))) score += 4;
         else if (digits && /^\d+$/.test(word) && digits.startsWith(word.replace(/^0+/, ""))) score += 3.5;
@@ -85,6 +87,40 @@ const SFF = (() => {
     }
     scored.sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name));
     return scored.map((pair) => pair[1]);
+  }
+
+  // If what was typed is exactly a judging bracket ("7-2" or "bracket 7-2"), returns that bracket.
+  function bracketIn(students, query) {
+    const text = normalize(query).replace(/\bbracket\b/g, "").trim();
+    return text && students.some((s) => normalize(s.bracket) === text) ? students.find((s) => normalize(s.bracket) === text).bracket : null;
+  }
+
+  // Every bracket on the roster, in order: 3-1, 3-2, ... 10-4.
+  function bracketList(students) {
+    return [...new Set(students.map((s) => s.bracket).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }
+
+  // Where a scholar is right now, in the words shown on the little coloured chips.
+  //   here   - arrived, at their table
+  //   absent - not coming (only judges and the desk are told)
+  //   ""     - not arrived yet (they may already have a table in the seating plan)
+  function chipFor(s) {
+    if (s.status === "absent") return { text: "Absent", kind: "absent" };
+    if (s.status === "here") return { text: s.table ? "Table " + s.table : "Here, no table", kind: s.table ? "" : "wait" };
+    return { text: s.table ? "Table " + s.table : "Not here yet", note: s.table ? "not here yet" : "", kind: "wait" };
+  }
+
+  // Builds the chip itself: the main words, with an optional small second line.
+  function chip(where) {
+    const node = document.createElement("span");
+    node.className = "chip " + where.kind;
+    node.textContent = where.text;
+    if (where.note) {
+      const small = document.createElement("small");
+      small.textContent = where.note;
+      node.appendChild(small);
+    }
+    return node;
   }
 
   // Makes a list row behave like a button for keyboards and screen readers.
@@ -378,13 +414,31 @@ const SFF = (() => {
     const groups = {};
     for (const t of layout.tables) {
       // Tables are drawn a little fatter than real life so the numbers are readable on a phone.
+      // Maps with board spots keep them slimmer, to leave room for the little squares beside them.
       const upright = t.h >= t.w;
-      const w = upright ? Math.max(t.w, 5.6) : t.w;
-      const h = upright ? t.h : Math.max(t.h, 5.2);
+      const fat = layout.slots ? 4.3 : 5.6;
+      const w = upright ? Math.max(t.w, fat) : t.w;
+      const h = upright ? t.h : Math.max(t.h, layout.slots ? 4.3 : 5.2);
       const g = el("g", { class: "map-table", "data-id": t.id, tabindex: 0, role: "button", "aria-label": `Table ${t.id}, ${t.section}` });
       g.appendChild(el("title", {}, `Table ${t.id} - ${t.section}`));
       g.appendChild(el("rect", { class: "body", x: t.x - w / 2, y: t.y - h / 2, width: w, height: h, rx: 0.8, fill: t.color }));
-      g.appendChild(el("text", { x: t.x, y: t.y + 1.35, "text-anchor": "middle", "font-size": 3.7, fill: textColorFor(t.color) }, t.id));
+      g.appendChild(el("text", { x: t.x, y: t.y + (layout.slots ? 1.2 : 1.35), "text-anchor": "middle", "font-size": layout.slots ? 3.3 : 3.7, fill: textColorFor(t.color) }, t.id));
+      // One small square per display board, like the committee's drawing. They are lettered
+      // A, B (first pair) then C, D (second pair), left before right as the drawing is printed.
+      const spots = {};
+      if (layout.slots) {
+        const places = t.capacity >= 3 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : t.capacity === 2 ? [[-1, 0], [1, 0]] : [[-1, -1]];
+        places.slice(0, t.capacity).forEach(([side, end], i) => {
+          // Worked out for an upright table, then turned with the map if the map is turned.
+          let dx = side * ((upright ? w : h) / 2 + 0.82);
+          let dy = end * (upright ? h : w) * 0.23;
+          if (!upright) [dx, dy] = [-dy, dx];
+          const letter = "ABCD"[i];
+          const box = el("rect", { class: "spot", x: t.x + dx - 0.65, y: t.y + dy - 0.65, width: 1.3, height: 1.3, rx: 0.2, fill: t.color });
+          g.appendChild(box);
+          spots[letter] = { box, x: t.x + dx, y: t.y + dy };
+        });
+      }
       g.addEventListener("click", (e) => {
         if (justDragged) return;
         // On a phone showing the whole room, tables are too small to hit reliably.
@@ -401,7 +455,7 @@ const SFF = (() => {
         if (options.onTable) options.onTable(t.id);
       });
       svg.appendChild(g);
-      groups[t.id] = { g, t, w, h };
+      groups[t.id] = { g, t, w, h, spots };
     }
 
     const overlay = el("g", {});
@@ -540,8 +594,10 @@ const SFF = (() => {
       zoomOut: () => zoomCenter(1 / 1.6),
       wholeRoom: () => glideTo(full),
       // Light up one table (or pass null to clear). zoom: true also glides the map to it.
-      highlight(tableId, zoom) {
+      // seat: the scholar's board spot at that table (a letter), which gets its own marker.
+      highlight(tableId, zoom, seat) {
         overlay.innerHTML = "";
+        svg.querySelectorAll(".spot.me").forEach((n) => n.classList.remove("me"));
         for (const id in groups) {
           groups[id].g.classList.toggle("hit", id === tableId);
           groups[id].g.classList.toggle("dim", Boolean(tableId) && id !== tableId);
@@ -549,12 +605,48 @@ const SFF = (() => {
         const hit = groups[tableId];
         if (!hit) return;
         overlay.appendChild(el("circle", { class: "pulse", cx: hit.t.x, cy: hit.t.y, r: 7 }));
+        const spot = hit.spots[seat];
+        if (spot) {
+          spot.box.classList.add("me");
+          overlay.appendChild(el("circle", { class: "here", cx: spot.x, cy: spot.y, r: 1.25 }));
+        }
         if (zoom) {
           // Phones get a closer look than tablets, where the whole room is already readable.
           const w = full.w / (layout.turned ? 1.6 : svg.getBoundingClientRect().width < 520 ? 2.2 : 1.5);
           glideTo({ w, x: hit.t.x - w / 2, y: hit.t.y - (w * full.h) / full.w / 2 });
         }
       },
+      // Light up several scholars at once (a whole judging bracket). list: [{ table, seat }].
+      highlightMany(list, zoom) {
+        overlay.innerHTML = "";
+        svg.querySelectorAll(".spot.me").forEach((n) => n.classList.remove("me"));
+        const wanted = new Set(list.map((item) => item.table).filter((id) => groups[id]));
+        for (const id in groups) {
+          groups[id].g.classList.toggle("hit", wanted.has(id));
+          groups[id].g.classList.toggle("dim", wanted.size > 0 && !wanted.has(id));
+        }
+        for (const item of list) {
+          const spot = groups[item.table] && groups[item.table].spots[item.seat];
+          if (!spot) continue;
+          spot.box.classList.add("me");
+          overlay.appendChild(el("circle", { class: "here", cx: spot.x, cy: spot.y, r: 1.25 }));
+        }
+        if (!zoom || wanted.size === 0) return;
+        // Glide to a view that fits every table in the bracket.
+        const xs = [...wanted].map((id) => groups[id].t.x);
+        const ys = [...wanted].map((id) => groups[id].t.y);
+        const w = Math.min(full.w, Math.max(Math.max(...xs) - Math.min(...xs) + 30, ((Math.max(...ys) - Math.min(...ys) + 30) * full.w) / full.h, full.w / 2.2));
+        glideTo({ w, x: (Math.max(...xs) + Math.min(...xs)) / 2 - w / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - (w * full.h) / full.w / 2 });
+      },
+      // Shade each board spot: taken in the seating plan, or the scholar has arrived.
+      fill(students) {
+        svg.querySelectorAll(".spot").forEach((n) => n.classList.remove("planned", "arrived", "away"));
+        for (const s of students) {
+          const spot = groups[s.table] && groups[s.table].spots[s.seat];
+          if (spot) spot.box.classList.add(s.status === "here" ? "arrived" : s.status === "absent" ? "away" : "planned");
+        }
+      },
+      hasSpots: Boolean(layout.slots),
       // Dashed outline on tables in a scholar's grade area (admin page).
       suggest(sectionName) {
         for (const id in groups) groups[id].g.classList.toggle("suggest", Boolean(sectionName) && groups[id].t.section === sectionName);
@@ -591,6 +683,13 @@ const SFF = (() => {
     return row;
   }
 
+  // Which area of this map a scholar belongs in (by grade), or null.
+  function areaFor(layout, student) {
+    if (student.section && layout.tables.some((t) => t.section === student.section)) return student.section;
+    const area = (layout.areas || []).find((a) => (a.grades || []).includes(String(student.grade).trim()));
+    return area ? area.name : null;
+  }
+
   function drawLegend(holder, layout) {
     const colorsBySection = new Map(); // section name -> list of colors used for it
     for (const t of layout.tables) {
@@ -605,7 +704,9 @@ const SFF = (() => {
         swatch.style.background = color;
         item.appendChild(swatch);
       }
-      item.appendChild(document.createTextNode(section));
+      // The colour name too ("Grade 7 - blue"): judge packets and table signs use the same colours.
+      const area = (layout.areas || []).find((a) => a.name === section);
+      item.appendChild(document.createTextNode(section + (area && area.colorName ? " - " + area.colorName : "")));
       holder.appendChild(item);
     }
   }
@@ -625,5 +726,5 @@ const SFF = (() => {
     return config;
   }
 
-  return { $, api, asButton, clock, forgetRosters, judgedDots, portraitPhone, savedRoster, saveRoster, login, logout, savedCode, loadEvents, loadLayout, live, drawMap, drawLegend, search, toast, showDemoBanner };
+  return { $, api, areaFor, asButton, bracketIn, bracketList, chip, chipFor, clock, forgetRosters, judgedDots, portraitPhone, savedRoster, saveRoster, login, logout, savedCode, loadEvents, loadLayout, live, drawMap, drawLegend, search, toast, showDemoBanner };
 })();

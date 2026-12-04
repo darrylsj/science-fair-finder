@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lists to print - GSP Science Fair Finder</title>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #14213d; background: #f5f6f8; font-size: 14px; }
+  .bar { padding: 14px; text-align: center; }
+  .bar button, .bar select { font: inherit; font-weight: 650; padding: 11px 16px; border-radius: 12px; border: 1.5px solid #d9dee7; background: #fff; min-height: 44px; }
+  .bar button { background: #0b6e4f; color: #fff; border-color: #0b6e4f; }
+  main { max-width: 8in; margin: 0 auto 30px; background: #fff; padding: 0.4in; border-radius: 14px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 18px 0 6px; }
+  p.note { color: #5b6577; margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #d9dee7; text-align: left; padding: 6px 6px; vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #5b6577; }
+  td.box { width: 22px; } td.box i { display: block; width: 15px; height: 15px; border: 1.5px solid #14213d; border-radius: 3px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cardx { border: 1.5px solid #14213d; border-radius: 10px; padding: 10px; break-inside: avoid; }
+  .cardx b { font-size: 22px; } .cardx small { color: #5b6577; margin-left: 6px; } .cardx div { margin-top: 3px; }
+  section { break-after: page; } section:last-child { break-after: auto; }
+  .error { color: #b42318; }
+  @media print { body { background: #fff; } .bar { display: none; } main { margin: 0; padding: 0; border-radius: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="what" aria-label="Which list">
+    <option value="checkin">Check-in lists (by grade desk)</option>
+    <option value="tables">Table cards (who sits where)</option>
+    <option value="brackets">Bracket lists (for judges and Tech Leads)</option>
+  </select>
+  <button onclick="print()">Print</button>
+</div>
+<main id="out"><p>Loading...</p></main>
+<script src="/js/common.js"></script>
+<script>
+  // Paper copies of the seating plan, made from the roster on the check-in desk.
+  // Open this page from the check-in desk (Things to print) on a device that is signed in there.
+  (async () => {
+    const out = document.getElementById("out");
+    const eventId = location.hash.slice(1) || "2027";
+    const make = (tag, text, parent) => {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (parent) parent.appendChild(node);
+      return node;
+    };
+    let students, layout;
+    try {
+      const code = SFF.savedCode();
+      if (!code) throw new Error("Sign in at the check-in desk on this device first, then open this page again.");
+      const who = await SFF.login(code);
+      if (who.role !== "admin") throw new Error("These lists need the check-in desk password.");
+      layout = await SFF.loadLayout(eventId);
+      students = (await SFF.api(`/events/${eventId}/students`)).students;
+    } catch (error) {
+      out.innerHTML = "";
+      make("p", error.message, out).className = "error";
+      return;
+    }
+    const lastFirst = (s) => {
+      const parts = s.name.trim().split(" ");
+      return parts.length > 1 ? parts.slice(1).join(" ") + ", " + parts[0] : s.name;
+    };
+    const byLast = (a, b) => lastFirst(a).localeCompare(lastFirst(b));
+    const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+    const spot = (s) => (s.table ? s.table + (s.seat && layout.slots ? " " + s.seat : "") : "-");
+
+    function grid(parent, heads, rows) {
+      const table = make("table", undefined, parent);
+      const head = make("tr", undefined, make("thead", undefined, table));
+      for (const h of heads) make("th", h, head);
+      const body = make("tbody", undefined, table);
+      for (const cells of rows) {
+        const tr = make("tr", undefined, body);
+        for (const cell of cells) {
+          if (cell === "[]") make("td", undefined, tr).className = "box", tr.lastChild.appendChild(document.createElement("i"));
+          else make("td", cell, tr);
+        }
+      }
+    }
+
+    const lists = {
+      // One page per check-in desk, scholars by last name, with a box to tick.
+      checkin() {
+        for (const [title, grades] of [["Grades 3-4", ["3", "4"]], ["Grades 5-6", ["5", "6"]], ["Grades 7-8", ["7", "8"]], ["Grades 9-10", ["9", "10"]]]) {
+          const rows = students.filter((s) => grades.includes(String(s.grade).trim())).sort(byLast);
+          if (rows.length === 0) continue;
+          const part = make("section", undefined, out);
+          make("h1", `Scholar check-in - ${title}`, part);
+          make("p", `${layout.name} · ${rows.length} scholars · tick the box and send the scholar to their table.`, part).className = "note";
+          grid(part, ["", "Scholar", "Grade", "Entry ID", "Bracket", "Table"], rows.map((s) => ["[]", lastFirst(s), s.grade, s.number, s.bracket, spot(s)]));
+        }
+      },
+      // One card per table: handy for escorts, and for taping board labels to the right spot.
+      tables() {
+        const part = make("section", undefined, out);
+        make("h1", "Who sits at each table", part);
+        make("p", layout.slots ? "A and B are the first pair of board spots, C and D the second pair, as drawn on the map." : layout.name, part).className = "note";
+        const cards = make("div", undefined, part);
+        cards.className = "cards";
+        for (const t of [...layout.tables].sort((a, b) => natural(a.id, b.id))) {
+          const here = students.filter((s) => s.table === t.id).sort((a, b) => (a.seat || "").localeCompare(b.seat || ""));
+          const card = make("div", undefined, cards);
+          card.className = "cardx";
+          make("b", "Table " + t.id, card);
+          make("small", t.section, card);
+          for (const s of here) make("div", (s.seat && layout.slots ? s.seat + "  " : "") + s.name + "  (" + [s.number, s.bracket].filter(Boolean).join(", ") + ")", card);
+          if (here.length === 0) make("div", "empty", card);
+        }
+      },
+      // One block per bracket: the scholars a judging team has to visit, and where they are.
+      brackets() {
+        const part = make("section", undefined, out);
+        make("h1", "Scholars by judging bracket", part);
+        make("p", layout.name, part).className = "note";
+        const names = SFF.bracketList(students);
+        if (names.length === 0) make("p", "No brackets on this roster yet. Upload them from Roster tools (number + bracket columns).", part);
+        for (const bracket of names) {
+          make("h2", "Bracket " + bracket, part);
+          const rows = students.filter((s) => s.bracket === bracket).sort((a, b) => natural(a.number, b.number));
+          grid(part, ["Entry ID", "Scholar", "Grade", "Table", "Project"], rows.map((s) => [s.number, s.name, s.grade, spot(s), s.title]));
+        }
+      },
+    };
+    function show() {
+      out.innerHTML = "";
+      lists[document.getElementById("what").value]();
+    }
+    document.getElementById("what").addEventListener("change", show);
+    show();
+  })();
+</script>
+</body>
+</html>

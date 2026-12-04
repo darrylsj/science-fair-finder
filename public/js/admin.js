@@ -1,4 +1,4 @@
-// The check-in desk: pick a scholar, tap the table they set up at.
+// The check-in desk: tap "Arrived" as each scholar checks in. Tables come from the seating plan.
 
 (async () => {
   const { $ } = SFF;
@@ -8,6 +8,15 @@
   let students = [];
   let selectedId = null;
   let filter = "waiting";
+  // Which grades this desk is checking in ("" = all). Each of the four desks picks its own.
+  let station = (() => {
+    try {
+      return localStorage.getItem("sff-station") || "";
+    } catch {
+      return "";
+    }
+  })();
+  const atStation = (s) => !station || station.split(",").includes(String(s.grade).trim());
   const wide = () => window.matchMedia("(min-width: 1000px)").matches;
   const deskName = ""; // room to record who did each check-in later; today there is one shared password
 
@@ -21,6 +30,13 @@
     window.open("/poster.html#code=" + encodeURIComponent(code), "_blank");
   });
   $("#qrPublic").addEventListener("click", () => window.open("/poster.html#public", "_blank"));
+  $("#qrPublicSheet").addEventListener("click", () => window.open("/poster.html#public&sheet", "_blank"));
+  $("#qrSheet").addEventListener("click", () => {
+    const code = $("#qrCode").value.trim();
+    if (!code) return SFF.toast("Type the judge code first.");
+    window.open("/poster.html#code=" + encodeURIComponent(code) + "&sheet", "_blank");
+  });
+  $("#lists").addEventListener("click", () => window.open("/lists.html#" + eventId, "_blank"));
 
   // ---------- signing in ----------
 
@@ -68,30 +84,40 @@
       if (saved && students.length === 0) students = saved.students;
     }
     $("#dot").classList.toggle("off", offline);
-    const seated = students.filter((s) => s.table).length;
+    const here = students.filter((s) => s.status === "here").length;
+    const absent = students.filter((s) => s.status === "absent").length;
+    const noTable = students.filter((s) => !s.table && s.status !== "absent").length;
     $("#status").textContent = students.length
-      ? `${seated} of ${students.length} checked in · ${students.length - seated} waiting · ${students.filter((x) => x.judged).length} judged`
+      ? `${here} of ${students.length} arrived · ${students.length - here - absent} waiting · ${absent} absent` +
+        (noTable ? ` · ${noTable} with no table` : "") + ` · ${students.filter((x) => x.judged).length} judged`
       : "No roster yet - open Roster tools below";
     if (offline) $("#status").textContent = "OFFLINE - check-ins will not save until the connection is back. " + $("#status").textContent;
-    const counts = {};
-    for (const s of students) if (s.table) counts[s.table] = (counts[s.table] || 0) + 1;
-    map.counts(counts);
+    drawOnMap();
     renderList();
     renderAssign();
     renderRecent();
+  }
+
+  // Shades the board spots on the map (or, on maps without spots, shows a count per table).
+  function drawOnMap() {
+    map.fill(students);
+    if (map.hasSpots) return;
+    const counts = {};
+    for (const s of students) if (s.table) counts[s.table] = (counts[s.table] || 0) + 1;
+    map.counts(counts);
   }
 
   // The last few check-ins from every desk, newest first.
   function renderRecent() {
     const list = $("#recent");
     list.innerHTML = "";
-    const latest = students.filter((s) => s.table && s.checkedInAt).sort((a, b) => b.checkedInAt - a.checkedInAt).slice(0, 6);
+    const latest = students.filter((s) => s.status === "here" && s.checkedInAt).sort((a, b) => b.checkedInAt - a.checkedInAt).slice(0, 6);
     for (const s of latest) {
       const li = document.createElement("li");
       const minutes = Math.max(0, Math.round((Date.now() - s.checkedInAt) / 60000));
       const when = minutes < 1 ? "just now" : minutes < 60 ? minutes + " min ago" : Math.round(minutes / 60) + " h ago";
       const what = document.createElement("div");
-      what.textContent = `${s.name} → table ${s.table}`;
+      what.textContent = s.table ? `${s.name} → table ${s.table}` : `${s.name} (no table yet)`;
       const who = document.createElement("span");
       who.textContent = (s.by ? s.by + " · " : "") + when;
       li.append(what, who);
@@ -142,10 +168,12 @@
   function renderList() {
     const query = $("#q").value.trim();
     let rows = query ? SFF.search(students, query) : students;
-    // The tabs only narrow the list when nothing is typed. A typed search always looks at everyone,
-    // so a scholar who is already checked in can still be found and moved.
-    if (!query && filter === "waiting") rows = rows.filter((s) => !s.table);
-    if (!query && filter === "seated") rows = rows.filter((s) => s.table);
+    // The grade buttons and tabs only narrow the list when nothing is typed. A typed search always
+    // looks at everyone, so any scholar can be found from any desk.
+    if (!query) rows = rows.filter(atStation);
+    if (!query && filter === "waiting") rows = rows.filter((s) => !s.status);
+    if (!query && filter === "here") rows = rows.filter((s) => s.status === "here");
+    if (!query && filter === "absent") rows = rows.filter((s) => s.status === "absent");
     const MAX_ROWS = query ? 20 : 8; // keep the list short so the map stays close on a phone
     const list = $("#results");
     list.innerHTML = "";
@@ -162,13 +190,26 @@
         name.appendChild(number);
       }
       const sub = document.createElement("span");
-      sub.textContent = [s.grade && "Grade " + s.grade, s.section || s.category].filter(Boolean).join(" · ");
+      sub.textContent = [s.grade && "Grade " + s.grade, s.bracket && "Bracket " + s.bracket, s.category].filter(Boolean).join(" · ");
       who.append(name, sub, SFF.judgedDots(s)); // one dot per judge who has judged this entry
-      const chip = document.createElement("span");
-      chip.className = "chip" + (s.table ? "" : " wait");
-      chip.textContent = s.table ? "Table " + s.table : "Waiting";
-      li.append(who, chip);
+      // Waiting scholars show the table they will be sent to; the Arrived button sits beside it.
+      const where = s.status ? SFF.chipFor(s) : { text: s.table ? "Table " + s.table : "No table", kind: "wait" };
+      li.append(who, SFF.chip(where));
       SFF.asButton(li, () => select(s.id));
+      if (!s.status) {
+        // The one-tap check-in. (A real button, so it does not also open the scholar's panel.)
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "go";
+        go.textContent = "\u2713 Arrived";
+        go.setAttribute("aria-label", "Mark " + s.name + " as arrived");
+        go.addEventListener("click", (e) => {
+          e.stopPropagation();
+          arrive(s);
+        });
+        go.addEventListener("keydown", (e) => e.stopPropagation());
+        li.appendChild(go);
+      }
       list.appendChild(li);
     }
     $("#more").textContent =
@@ -182,9 +223,9 @@
     // Bring the map up under the dark "assign" bar so the next tap is a table.
     // (Not needed on an iPad, where the map is always showing on the right.)
     if (id && !wide()) $("#mapCard").scrollIntoView({ behavior: "smooth", block: "center" });
-    // With an iPad or laptop keyboard, jump straight to the table number box (and back to search when done).
-    if (wide()) (id ? $("#assignTable") : $("#q")).focus();
-    if (wide() && id) $("#assignTable").select();
+    // With an iPad or laptop keyboard: Enter on the name, then Enter again on "Arrived" (and back to search when done).
+    const picked = students.find((x) => x.id === id);
+    if (wide()) (!id ? $("#q") : picked && picked.table && !picked.status ? $("#assignHere") : $("#assignTable")).focus();
   }
 
   function renderAssign() {
@@ -197,38 +238,68 @@
       return;
     }
     $("#assignName").textContent = s.name;
+    const state = s.status === "here" ? "Arrived" : s.status === "absent" ? "Marked absent" : "Not here yet";
     $("#assignInfo").textContent =
-      [s.grade && "Grade " + s.grade, s.section || s.category].filter(Boolean).join(" · ") +
-      (s.table ? ` — now at table ${s.table}. Tap another table to move.` : " — tap their table on the map, or type the number.");
+      [s.grade && "Grade " + s.grade, s.bracket && "bracket " + s.bracket, s.number].filter(Boolean).join(" · ") +
+      ` — ${state}. ` +
+      (s.table ? `Table ${s.table}${s.seat && map.hasSpots ? ", board spot " + s.seat : ""}. Tap another table on the map to move them.`
+        : "No table yet: tap one in the dashed area of the map, or type the number.");
     $("#assignTable").value = s.table || "";
-    $("#assignUndo").hidden = !s.table;
-    map.highlight(s.table || null);
-    map.suggest(s.table ? null : s.section);
+    $("#assignHere").hidden = s.status === "here";
+    $("#assignHere").textContent = s.table ? `\u2713 Arrived (table ${s.table})` : "\u2713 Arrived";
+    $("#assignAbsent").hidden = s.status === "absent";
+    $("#assignUndo").hidden = !s.status;
+    map.highlight(s.table || null, false, s.seat);
+    map.suggest(s.table ? null : SFF.areaFor(layout, s));
   }
 
   // ---------- actions ----------
 
-  async function checkIn(student, tableId) {
-    const table = layout.tables.find((t) => t.id === String(tableId).trim());
-    if (!table) return SFF.toast(`There is no table "${tableId}" on this map.`);
-    const before = student.table || null; // where they were, so Undo can put them back
-    const already = students.filter((s) => s.table === table.id && s.id !== student.id).length;
-    // Show it as done right away so the desk can move on to the next scholar; the save happens behind the scenes.
-    student.table = table.id;
-    student.checkedInAt = Date.now();
-    student.by = deskName;
+  const words = { here: "arrived", absent: "marked absent", "": "waiting again" };
+
+  // Changes a scholar's status ("here", "absent" or "" for not here yet), with an Undo button.
+  async function setStatus(student, status) {
+    const before = student.status || "";
+    student.status = status; // show it right away so the desk can move on; the save happens behind the scenes
     $("#q").value = "";
     select(null);
-    const saved = await send("checkin", { id: student.id, table: table.id, by: deskName }); // reloads the list, or shows the error
-    if (!saved) return;
+    if (!(await send("update", { id: student.id, status, by: deskName }))) return;
+    const where = status === "here" && student.table ? ` → table ${student.table}` : "";
+    SFF.toast(`${student.name}: ${words[status]}${where}`, 7000, {
+      label: "Undo",
+      onPress: async () => {
+        if (await send("update", { id: student.id, status: before, by: deskName })) SFF.toast(`${student.name}: ${words[before]}`);
+      },
+    });
+  }
+
+  // The one-tap check-in. A scholar with no table in the plan needs one picked first.
+  function arrive(student) {
+    if (student.table) return setStatus(student, "here");
+    select(student.id);
+    SFF.toast(`${student.name} has no table yet - tap one on the map.`, 5000);
+  }
+
+  // Puts a scholar at a table. arrived: true also checks them in; false only changes the seating plan.
+  async function seatAt(student, tableId, arrived) {
+    const table = layout.tables.find((t) => t.id === String(tableId).trim());
+    if (!table) return SFF.toast(`There is no table "${tableId}" on this map.`);
+    const before = { table: student.table || null, status: student.status || "" }; // so Undo can put them back
+    const already = students.filter((x) => x.table === table.id && x.id !== student.id && x.status !== "absent").length;
+    const status = arrived ? "here" : before.status;
+    student.table = table.id;
+    student.status = status;
+    $("#q").value = "";
+    select(null);
+    if (!(await send("update", { id: student.id, table: table.id, status, by: deskName }))) return;
     SFF.toast(
-      `${student.name} → table ${table.id}` + (already >= table.capacity ? ` (now ${already + 1} at a table for ${table.capacity})` : ""),
+      `${student.name} → table ${table.id}` + (arrived ? "" : " (plan only)") + (already >= table.capacity ? ` - now ${already + 1} at a table for ${table.capacity}` : ""),
       7000,
       {
         label: "Undo",
         onPress: async () => {
-          if (await send("checkin", { id: student.id, table: before, by: deskName })) {
-            SFF.toast(before ? `${student.name} is back at table ${before}` : `${student.name} is waiting again`);
+          if (await send("update", { id: student.id, ...before, by: deskName })) {
+            SFF.toast(before.table ? `${student.name} is back at table ${before.table}` : `${student.name} has no table again`);
           }
         },
       }
@@ -237,21 +308,27 @@
 
   function tableTapped(tableId) {
     const s = students.find((x) => x.id === selectedId);
-    if (s) return checkIn(s, tableId);
-    const here = students.filter((x) => x.table === tableId).map((x) => x.name);
+    // Tapping a table with a scholar picked: move them if they are already here, otherwise check them in there.
+    if (s) return seatAt(s, tableId, true);
+    const here = students
+      .filter((x) => x.table === tableId)
+      .sort((a, b) => (a.seat || "").localeCompare(b.seat || ""))
+      .map((x) => (x.seat && map.hasSpots ? x.seat + " " : "") + x.name + (x.status === "here" ? "" : x.status === "absent" ? " (absent)" : " (not here yet)"));
     const table = layout.tables.find((t) => t.id === tableId);
     $("#tableInfo").textContent = `Table ${tableId} (${table.section}): ` + (here.length ? here.join(", ") : "empty");
   }
 
+  const picked = () => students.find((x) => x.id === selectedId);
   $("#assignForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const s = students.find((x) => x.id === selectedId);
-    if (s && $("#assignTable").value.trim()) checkIn(s, $("#assignTable").value);
+    if (picked() && $("#assignTable").value.trim()) seatAt(picked(), $("#assignTable").value, true);
   });
-  $("#assignUndo").addEventListener("click", async () => {
-    const s = students.find((x) => x.id === selectedId);
-    if (s && (await send("checkin", { id: s.id, table: null }))) SFF.toast(`${s.name} is no longer checked in`);
+  $("#assignPlan").addEventListener("click", () => {
+    if (picked() && $("#assignTable").value.trim()) seatAt(picked(), $("#assignTable").value, false);
   });
+  $("#assignHere").addEventListener("click", () => picked() && arrive(picked()));
+  $("#assignAbsent").addEventListener("click", () => picked() && setStatus(picked(), "absent"));
+  $("#assignUndo").addEventListener("click", () => picked() && setStatus(picked(), ""));
   $("#assignCancel").addEventListener("click", () => select(null));
 
   $("#q").addEventListener("input", renderList);
@@ -268,6 +345,22 @@
     for (const b of $("#tabs").children) b.classList.toggle("on", b === e.target);
     renderList();
   });
+  // The grade buttons: each check-in desk shows only its own grades. Remembered on this device.
+  function showStation() {
+    for (const b of $("#stations").children) b.classList.toggle("on", b.dataset.g === station);
+  }
+  $("#stations").addEventListener("click", (e) => {
+    if (e.target.dataset.g === undefined) return;
+    station = e.target.dataset.g;
+    try {
+      localStorage.setItem("sff-station", station);
+    } catch {
+      // private browsing: it just lasts until the page closes
+    }
+    showStation();
+    renderList();
+  });
+  showStation();
   $("#zoomIn").addEventListener("click", () => map.zoomIn());
   $("#zoomOut").addEventListener("click", () => map.zoomOut());
   $("#zoomAll").addEventListener("click", () => map.wholeRoom());
@@ -278,7 +371,7 @@
 
   $("#addForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const body = { name: $("#addName").value, number: $("#addNumber").value, grade: $("#addGrade").value, category: $("#addCategory").value };
+    const body = { name: $("#addName").value, number: $("#addNumber").value, grade: $("#addGrade").value, bracket: $("#addBracket").value, category: $("#addCategory").value };
     if (await send("students", body)) {
       SFF.toast("Added " + body.name);
       e.target.reset();
@@ -289,15 +382,29 @@
 
   $("#seed").addEventListener("click", async () => {
     if (!confirm("Replace this fair's roster with the fake test roster?")) return;
-    if (await send("seed", { simulate: false })) SFF.toast("Fake roster loaded - nobody checked in yet");
+    if (await send("seed", { simulate: false })) SFF.toast("Fake roster loaded with a seating plan - nobody has arrived yet");
   });
   $("#simulate").addEventListener("click", async () => {
-    if (!confirm("Replace this fair's roster with fake scholars, all seated at tables?")) return;
-    if (await send("seed", { simulate: true })) SFF.toast("Fake roster loaded with everyone seated");
+    if (!confirm("Replace this fair's roster with fake scholars, as if the fair were under way?")) return;
+    if (await send("seed", { simulate: true })) SFF.toast("Fake roster loaded: most arrived, a few absent, a few still to come");
   });
   $("#reset").addEventListener("click", async () => {
-    if (!confirm("Clear EVERY check-in for this fair? The roster stays.")) return;
-    if (await send("reset", {})) SFF.toast("All check-ins cleared");
+    if (!confirm("Mark EVERY scholar as not arrived yet? The roster and the seating plan stay.")) return;
+    if (await send("reset", {})) SFF.toast("All arrivals cleared");
+  });
+  const planned = (result) => `${result.placed} scholars seated` + (result.noRoom ? ` - ${result.noRoom} did not fit in their grade's area` : "");
+  $("#plan").addEventListener("click", async () => {
+    const result = await send("plan", {});
+    if (result) SFF.toast(planned(result), 6000);
+  });
+  $("#replan").addEventListener("click", async () => {
+    if (!confirm("Redo the seating plan? Everyone who has not arrived yet may get a different table.")) return;
+    const result = await send("plan", { redo: true });
+    if (result) SFF.toast(planned(result), 6000);
+  });
+  $("#unplan").addEventListener("click", async () => {
+    if (!confirm("Take every scholar's table away? Arrivals are kept.")) return;
+    if (await send("unplan", {})) SFF.toast("Seating plan cleared");
   });
   $("#clear").addEventListener("click", async () => {
     if (!confirm("Delete the whole roster for this fair? This cannot be undone.")) return;
@@ -338,7 +445,9 @@
     const iName = col("scholar name", "student name", "full name", "name");
     const iFirst = col("first");
     const iLast = col("last");
-    const iNumber = col("project number", "project #", "project id", "number", "no.", "id");
+    const iNumber = col("entry id", "project number", "project #", "project id", "number", "no.", "id");
+    const iBracket = col("bracket");
+    const iSeat = col("seat", "spot");
     const iGrade = col("grade");
     const iCategory = col("category", "type");
     const iTitle = col("title", "project");
@@ -353,7 +462,9 @@
       title: get(r, iTitle),
       table: get(r, iTable),
       section: get(r, iSection),
-    })).filter((s) => s.name);
+      bracket: get(r, iBracket).replace(/^bracket\s*/i, ""),
+      seat: get(r, iSeat),
+    })).filter((s) => s.name || s.number);
   }
 
   $("#csvFile").addEventListener("change", async (e) => {
@@ -362,11 +473,13 @@
   });
   $("#csvGo").addEventListener("click", async () => {
     const rows = csvToStudents($("#csvText").value);
-    if (rows.length === 0) return SFF.toast("Could not find any scholars. Is there a header row with a 'name' column?", 4500);
-    if (!confirm(`Upload ${rows.length} scholars to ${layout.name}?`)) return;
-    const result = await send("import", { rows, replace: $("#csvReplace").checked });
+    if (rows.length === 0) return SFF.toast("Could not find any scholars. Is there a header row with a 'name' or 'number' column?", 4500);
+    const mode = $("#csvMode").value;
+    const ask = mode === "replace" ? `REPLACE the whole ${layout.name} roster with these ${rows.length} scholars? Arrivals and judged marks are lost.` : `Upload ${rows.length} rows to ${layout.name}?`;
+    if (!confirm(ask)) return;
+    const result = await send("import", { rows, mode });
     if (result) {
-      SFF.toast(`Uploaded ${result.added} scholars`);
+      SFF.toast(`${result.added} added, ${result.updated} updated`, 6000);
       $("#csvText").value = "";
     }
   });
