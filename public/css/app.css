@@ -240,3 +240,32 @@ textarea { font-size: 16px; } /* smaller text makes iPhones zoom the whole page 
 .chip { text-align: center; }
 .chip small { display: block; font-size: 11px; font-weight: 600; line-height: 1.1; }
 .chip:has(small) { border-radius: 14px; padding: 5px 12px; }
+
+/* ================= Dec 2026: Sheldon's phone feedback ================= */
+.found .big em { font-size: 14px; }
+.side > .status { margin: 0 2px 10px; }
+/* Phones and upright iPads */
+@media (max-width: 999px) {
+  /* A scholar is picked: the map comes straight after the answer; the bracket list drops below it. */
+  body.picked #bracketCard { order: 3; }
+  /* Larger type for reading at arm's length in a busy gym. */
+  .who b { font-size: 18px; }
+  .who span, .who em { font-size: 15px; }
+  .who b i { font-size: 14px; }
+  .hint, .status, .viewlinks { font-size: 14px; }
+  .chip { font-size: 15px; }
+  .chip small { font-size: 12px; }
+  .card h2 { font-size: 18px; }
+  .found h2 { font-size: 22px; }
+  .found p { font-size: 16px; }
+  .found .big strong { font-size: 44px; }
+  .found .big small { font-size: 13px; }
+  .found .big em { font-size: 16px; }
+  .legend { font-size: 13px; }
+  .mine button { font-size: 15px; }
+  .bracketbar label, .bracketbar select { font-size: 16px; }
+  /* The judge's main action: a full-width button right under the table and spot. */
+  .judgebar { flex-direction: column; align-items: stretch; }
+  .judgebar .btn { width: 100%; font-size: 17px; padding: 13px 12px; }
+  .toast { font-size: 15px; border-radius: 16px; width: max-content; max-width: 92vw; display: flex; align-items: center; gap: 10px; }
+}

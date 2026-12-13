@@ -6,7 +6,7 @@
 //
 // Scholar lists are NOT handled here - the pages save the last list themselves.
 
-const CACHE = "science-fair-finder-v3";
+const CACHE = "science-fair-finder-v4";
 const SHELL = [
   "/",
   "/judge",

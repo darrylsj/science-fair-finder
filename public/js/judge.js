@@ -97,7 +97,10 @@
     const summary = students.length
       ? `${here} of ${students.length} scholars have arrived` + (absent ? ` · ${absent} absent` : "")
       : "No roster loaded for this fair yet";
-    $("#status").textContent = offlineSince ? `Offline - showing the list saved at ${SFF.clock(offlineSince)}. ${summary}.` : summary;
+    // Always say how fresh the list is: venue Wi-Fi comes and goes.
+    $("#status").textContent = offlineSince
+      ? `Offline - showing the list saved at ${SFF.clock(offlineSince)}. ${summary}.`
+      : `${summary} · updated ${SFF.clock(Date.now())}`;
     $("#dot").classList.toggle("off", Boolean(offlineSince));
     fillBrackets();
     map.fill(students);
@@ -255,6 +258,10 @@
   function renderFound(scroll) {
     const s = students.find((x) => x.id === selectedId);
     $("#found").hidden = !s;
+    // On a phone, a picked scholar brings the map up right under the answer (see .picked in app.css),
+    // so the judge does not have to scroll past the whole bracket list to see the table.
+    document.body.classList.toggle("picked", Boolean(s));
+    $("#foundSpot").textContent = s && s.table && s.seat && s.status !== "absent" && map && map.hasSpots ? "Spot " + s.seat : "";
     if (!s) {
       map && map.highlight(null);
       showBracketOnMap(false); // nobody picked: light the whole bracket again, if one is chosen
@@ -396,7 +403,20 @@
     try {
       await SFF.api(`/events/${eventId}/judged`, { method: "POST", body: { id: s.id, done } });
     } catch (error) {
-      SFF.toast("Not saved: " + error.message, 4000);
+      // The save did not go through: put the screen back the way it was, so "You judged this"
+      // never stays up for something the server does not have. The message stays until tapped away.
+      s.judged = Math.max(0, (s.judged || 0) + (done ? -1 : 1));
+      s.mine = done ? 0 : 1;
+      renderResults();
+      renderBracket();
+      renderFound();
+      renderMine();
+      const why = error.status === undefined ? "no connection" : error.message;
+      SFF.toast(`NOT saved (${why}). ${s.name} is ${done ? "not marked as judged" : "still marked as judged"} - try again when you are back online.`, 60000, {
+        label: "OK",
+        onPress: () => {},
+      });
+      return;
     }
     refresh();
   });

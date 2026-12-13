@@ -43,18 +43,25 @@
   async function trySignIn(code) {
     try {
       const result = await SFF.login(code);
-      if (result.role !== "admin") throw new Error("That is the judge code. The check-in desk has its own password.");
+      if (result.role !== "admin") {
+        // A judge (or a phone still signed in as a judge) opened this page. This is a "wrong code"
+        // answer, not a lost connection, so it must NOT fall into the offline path below.
+        const wrongRole = new Error("That is the judge code. The check-in desk has its own password.");
+        wrongRole.wrongRole = true;
+        throw wrongRole;
+      }
       $("#gate").hidden = true;
       $("#app").hidden = false;
       await openEvent();
     } catch (error) {
       // Offline (no reply at all): stay signed in and show the last saved list, read-only.
-      if (code && error.status === undefined) {
+      if (code && error.status === undefined && !error.wrongRole) {
         $("#gate").hidden = true;
         $("#app").hidden = false;
         return openEvent();
       }
-      SFF.logout();
+      // A judge keeps their judge sign-in for the judge page; anything else is forgotten.
+      if (!error.wrongRole) SFF.logout();
       $("#gate").hidden = false;
       $("#app").hidden = true;
       $("#gateError").textContent = code ? error.message : "";
