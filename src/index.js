@@ -30,6 +30,18 @@ function json(data, status = 200) {
   });
 }
 
+// "Olivia Marie Sladden" -> "Olivia Marie S."   "Nicholaus Williams, Jr." -> "Nicholaus W."
+// The judge and public views only ever receive this short form. Full names stay on the
+// server and are sent to the check-in desk only.
+function shortName(fullName) {
+  const words = String(fullName || "").replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
+  // Drop endings like Jr., Sr., II, III (also typed with lower-case L's) so the initial is the family name's.
+  while (words.length > 1 && /^(?:[Jj][Rr]|[Ss][Rr]|II|III|IV|ll|lll)\.?$/.test(words[words.length - 1])) words.pop();
+  if (words.length < 2) return words.join(" ");
+  const family = words.pop();
+  return words.join(" ") + " " + family[0].toUpperCase() + ".";
+}
+
 function clean(value, maxLength) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
@@ -126,11 +138,21 @@ export class FairRoom extends DurableObject {
 
   // ---------- helpers ----------
 
-  // The roster for one fair. Visitors (the public view) get names, projects, brackets and tables only.
+  // The roster for one fair. Only the check-in desk gets full names: judges and visitors get
+  // first name and last initial ("Olivia S."), shortened here on the server.
+  // Visitors (the public view) get names, projects, brackets and tables only.
   // They are never told a scholar is absent - to a visitor that scholar is simply "not here yet".
   // Judges and the desk also get the "judged" dots: how many judges have marked each entry,
   // and whether this device is one of them.
   listStudents(event, role, device) {
+    const rows = this.fullRoster(event, role, device);
+    if (role === "admin") return rows;
+    for (const row of rows) row.name = shortName(row.name);
+    // Sorted again, because the short names can order differently from the full ones.
+    return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  }
+
+  fullRoster(event, role, device) {
     if (role === "visitor") {
       return this.sql
         .exec(

@@ -74,6 +74,8 @@ and the **Judge poster** (opens the judge view already signed in; the code rides
 4. Judges scan the QR code, pick their **bracket**, and see all of their scholars with table numbers, lit up on the map.
    They tap "Mark as judged" as they go and see "judged 3 of 5".
 5. Visitors use the public view. It never says a scholar is absent, only "not here yet".
+6. **Names:** the judge and public views show first name and last initial only ("Olivia S."). Full names are sent
+   to the check-in desk only. Judges and visitors search by first name, Entry ID, project or bracket.
 
 ## Change a map or add a year
 
