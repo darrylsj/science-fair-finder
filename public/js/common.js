@@ -647,6 +647,24 @@ const SFF = (() => {
         }
       },
       hasSpots: Boolean(layout.slots),
+      // A dark ring on the table whose "who is here" card is open (pass null to clear it).
+      mark(tableId) {
+        svg.querySelectorAll(".peekring").forEach((n) => n.remove());
+        for (const id in groups) groups[id].g.classList.toggle("peek", id === tableId);
+        const hit = groups[tableId];
+        if (!hit) return;
+        // The ring is drawn a little outside the table (and its board squares), so it shows up
+        // on every table colour, black and white included.
+        const upright = hit.t.h >= hit.t.w;
+        const beside = layout.slots ? 2.3 : 0.9; // room for the board squares beside the table
+        const w = hit.w + 2 * (upright ? beside : 0.9);
+        const h = hit.h + 2 * (upright ? 0.9 : beside);
+        svg.insertBefore(el("rect", { class: "peekring", x: hit.t.x - w / 2, y: hit.t.y - h / 2, width: w, height: h, rx: 1.4, "pointer-events": "none" }), overlay);
+      },
+      // Where a table is on the screen right now, so the card can keep clear of it.
+      box(tableId) {
+        return groups[tableId] ? groups[tableId].g.getBoundingClientRect() : null;
+      },
       // Dashed outline on tables in a scholar's grade area (admin page).
       suggest(sectionName) {
         for (const id in groups) groups[id].g.classList.toggle("suggest", Boolean(sectionName) && groups[id].t.section === sectionName);
@@ -663,6 +681,252 @@ const SFF = (() => {
           badge.appendChild(el("text", { x: t.x + w / 2, y: t.y - h / 2 + 0.75, "text-anchor": "middle", "font-size": 2.1, "font-weight": 700, fill: "#fff" }, n));
           svg.insertBefore(badge, overlay);
         }
+      },
+    };
+  }
+
+  // ---------- a picture for each experiment ----------
+
+  // Picks an emoji from the words in a project title, so each experiment has its own look.
+  // The list is read from the top and the FIRST line that matches wins, so specific things
+  // (basketball) sit above general ideas (temperature).
+  // To add one: add a line. Words are separated by commas. "plant" also finds "plants".
+  // A star on the end ("recycl*") also finds longer words: recycle, recycling, recycled.
+  const ICONS = [
+    // sports and play
+    ["🏀", "basketball"],
+    ["⚽", "soccer, football"],
+    ["⚾", "baseball, softball"],
+    ["🎾", "tennis"],
+    ["🏐", "volleyball"],
+    ["🏊", "swim*"],
+    ["🚲", "bike, bicycle, e-bike, ebike"],
+    ["🛹", "skateboard*, scooter"],
+    ["👟", "shoe, sneaker, cleat"],
+    ["🎮", "video game, gaming, gamer"],
+    ["🎈", "balloon"],
+    // things people build and test
+    ["🌉", "bridge"],
+    ["✈️", "airplane, plane, glider, flight, wing"],
+    ["🚀", "rocket"],
+    ["🚁", "drone, helicopter"],
+    ["🚗", "car, truck, vehicle"],
+    ["⛵", "boat, ship, sail*, float*, buoyan*"],
+    ["🤖", "robot*, ai, artificial intelligence, machine learning, chatbot"],
+    ["🎒", "backpack"],
+    ["🔋", "battery, batteries"],
+    ["☀️", "solar, sun, sunlight, sunscreen"],
+    ["🍃", "wind, windmill, turbine"],
+    ["🧲", "magnet*"],
+    ["💎", "crystal*, gem"],
+    ["🌋", "volcano*, lava"],
+    ["🧻", "paper towel, tissue, diaper"],
+    ["🧱", "brick, concrete, cement"],
+    ["🏠", "house, home, roof"],
+    // living things
+    ["🦠", "bacteria*, germ, virus*, mold, yeast, microb*, fung*"],
+    ["🧬", "dna, gene, genetic*"],
+    ["🐛", "worm, caterpillar, insect, bug"],
+    ["🐜", "ant"],
+    ["🐝", "bee, pollinat*"],
+    ["🦋", "butterfl*"],
+    ["🐟", "fish, aquarium"],
+    ["🐦", "bird"],
+    ["🐶", "dog, puppy, pet"],
+    ["🐱", "cat, kitten"],
+    ["🌧️", "rain*, weather, cloud, storm"],
+    ["🌱", "plant, seed, sprout, bean, flower, garden, tree, leaf, leaves, grass, moss, algae, soil, fertilizer, germinat*, hydroponic*, photosynthesis"],
+    ["🧠", "brain, memory, memor*, learn*, focus, attention, stroop"],
+    ["😴", "sleep*"],
+    ["❤️", "heart, pulse, blood, exercise"],
+    ["🦷", "tooth, teeth, dental"],
+    ["👁️", "eye, vision, sight, optical illusion"],
+    ["👂", "hearing"],
+    ["🧼", "soap, sanitizer, hand washing, handwashing, detergent"],
+    // food and drink
+    ["☕", "caffeine, coffee, tea"],
+    ["🥤", "soda, juice, sports drink, energy drink"],
+    ["🍦", "ice cream"],
+    ["🍬", "candy, sugar, gum, chocolate"],
+    ["🍿", "popcorn"],
+    ["🍞", "bread, cookie, cake, dough, muffin"],
+    ["🥚", "egg"],
+    ["🥛", "milk"],
+    ["🍎", "apple, fruit, banana, lemon, vegetable, potato, food"],
+    ["🧂", "salt"],
+    // technology
+    ["📱", "phone, smartphone, app, screen time, tablet, texting"],
+    ["💻", "computer, laptop, coding, code, program*, software, website, keyboard, typing, internet, wifi, wi-fi, password"],
+    ["📡", "sensor, radio, antenna, signal"],
+    ["⚡", "electric*, circuit, voltage, static, lightning, generator, energy"],
+    ["💡", "light, bulb, led, lamp, laser"],
+    // water, weather and the planet
+    ["❄️", "ice, freez*, frozen, snow, melt*"],
+    ["💧", "water, filter, liquid, evaporat*"],
+    ["♻️", "recycl*, compost*, plastic, trash, waste"],
+    ["💨", "air, pollution, smoke, gas"],
+    ["🌍", "earth, climate, carbon, earthquake, erosion, ocean"],
+    ["🌙", "moon, mars, planet, space, star, galaxy, astronom*"],
+    // chemistry and general ideas (keep these last)
+    ["🧪", "chemical, chemistry, acid, vinegar, baking soda, slime, ph"],
+    ["🔥", "fire, flame, burn*, candle"],
+    ["🌡️", "temperature, heat, hot, cold, thermal, insulat*"],
+    ["🎵", "music, sound, noise, song, instrument, guitar"],
+    ["🎨", "color, colour, paint, dye, art"],
+    ["⏱️", "speed, fast, faster, reaction time"],
+    ["📏", "measure*, length, height, distance"],
+  ].map(([icon, words]) => {
+    // Turn "plant, recycl*" into a pattern that matches whole words (plus a plural "s"), or word starts for the starred ones.
+    const parts = words.split(",").map((word) => {
+      const w = word.trim().replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      return w.endsWith("*") ? w.slice(0, -1) + "\\w*" : w + "(?:s|es)?";
+    });
+    return [icon, new RegExp("\\b(?:" + parts.join("|") + ")\\b")];
+  });
+
+  function iconFor(title) {
+    const text = normalize(title);
+    for (const [icon, pattern] of ICONS) if (pattern.test(text)) return icon;
+    return "🔬"; // nothing matched: a microscope, for science in general
+  }
+
+  // The map colour for a scholar's grade ("Grade 7 - blue"), or null if this map has no grade areas.
+  function gradeColor(layout, student) {
+    const area = ((layout && layout.areas) || []).find((a) => (a.grades || []).includes(String(student.grade).trim()));
+    return area ? area.color : null;
+  }
+
+  // ---------- the "who is at this table?" card ----------
+
+  // Tapping a table on the map opens this card. It slides up from the bottom of the screen
+  // (on an iPad or laptop it sits bottom-left, under the list) so it is never hidden below the map.
+  // It shows the table number in big type, then one row per scholar: name, experiment, and whether
+  // they have arrived. Tapping a row picks that scholar.
+  //   options.onPick(studentId) - a scholar's row was tapped
+  //   options.onClose()         - the X button or the Escape key
+  function tableCard(options = {}) {
+    const card = document.createElement("section");
+    card.className = "tablecard";
+    card.hidden = true;
+    card.setAttribute("aria-live", "polite"); // screen readers read the card out when it changes
+    card.setAttribute("aria-label", "Who is at this table");
+
+    const big = document.createElement("div");
+    big.className = "tablebig";
+    const bigLabel = document.createElement("small");
+    bigLabel.textContent = "Table";
+    const bigNumber = document.createElement("strong");
+    big.append(bigLabel, bigNumber);
+
+    const meta = document.createElement("div");
+    meta.className = "tablemeta";
+    const area = document.createElement("h2");
+    const count = document.createElement("p");
+    meta.append(area, count);
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "tableclose";
+    close.textContent = "\u00d7";
+    close.setAttribute("aria-label", "Close this table");
+    close.addEventListener("click", () => options.onClose && options.onClose());
+
+    const head = document.createElement("div");
+    head.className = "tablehead";
+    head.append(big, meta, close);
+
+    const list = document.createElement("div");
+    list.className = "results tablelist";
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", "Scholars at this table");
+
+    const empty = document.createElement("p");
+    empty.className = "tableempty";
+
+    card.append(head, list, empty);
+    document.body.appendChild(card);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !card.hidden && options.onClose) options.onClose();
+    });
+
+    // The page leaves room for the card (and lifts pop-up messages above it): see .tableopen in app.css.
+    function measure() {
+      document.body.style.setProperty("--tablecard-h", (card.hidden ? 0 : card.offsetHeight) + "px");
+    }
+    window.addEventListener("resize", measure);
+
+    return {
+      // table: one entry from the map's table list. students: the scholars to list, already in order.
+      // extra.layout: the map (for the grade colours). extra.spots: true when this map has lettered board spots.
+      // extra.empty: what to say for an empty table.
+      show(table, students, extra = {}) {
+        big.style.background = table.color;
+        big.style.color = textColorFor(table.color);
+        bigNumber.textContent = table.id;
+        area.textContent = table.section + " area";
+        const arrived = students.filter((s) => s.status === "here").length;
+        const absent = students.filter((s) => s.status === "absent").length;
+        count.textContent = students.length
+          ? `${students.length} scholar${students.length === 1 ? "" : "s"} · ${arrived} arrived` + (absent ? ` · ${absent} absent` : "")
+          : "";
+        count.hidden = students.length === 0;
+
+        list.innerHTML = "";
+        for (const s of students) {
+          // Each row is laid out as a small grid (see .tablelist in app.css):
+          //   (icon)  Name ................. [Arrived]
+          //           Experiment name, in full
+          //           Spot A · #Entry ID · Bracket
+          const row = document.createElement("div");
+          // A picture for the experiment, on a circle in the scholar's grade colour.
+          const circle = document.createElement("span");
+          circle.className = "tableicon";
+          circle.style.background = gradeColor(extra.layout, s) || table.color;
+          circle.setAttribute("aria-hidden", "true"); // decoration only: screen readers skip it
+          const picture = document.createElement("span");
+          picture.textContent = iconFor(s.title);
+          circle.appendChild(picture);
+          const name = document.createElement("b");
+          name.className = "tablename";
+          name.textContent = s.name;
+          const where =
+            s.status === "here" ? { text: "Arrived", kind: "" } : s.status === "absent" ? { text: "Absent", kind: "absent" } : { text: "Not here yet", kind: "wait" };
+          // The experiment: shown in full (it wraps) because it is what people look for at the table.
+          const project = document.createElement("em");
+          project.className = "tableproject" + (s.title ? "" : " none");
+          project.textContent = s.title || "No project title on the roster";
+          const more = document.createElement("small");
+          more.className = "tablemore";
+          more.textContent = [extra.spots && s.seat && "Spot " + s.seat, s.number && "#" + s.number, s.bracket && "Bracket " + s.bracket].filter(Boolean).join(" · ");
+          row.append(circle, name, chip(where), project, more, judgedDots(s));
+          asButton(row, () => options.onPick && options.onPick(s.id));
+          list.appendChild(row);
+        }
+        list.hidden = students.length === 0;
+        empty.textContent = extra.empty || "Nobody at this table yet.";
+        empty.hidden = students.length > 0;
+
+        card.hidden = false;
+        document.body.classList.add("tableopen");
+        measure();
+      },
+      hide() {
+        card.hidden = true;
+        document.body.classList.remove("tableopen");
+        measure();
+      },
+      // On a phone the card covers the bottom of the screen. If it would hide the table that was
+      // just tapped, slide the page up by just enough to show it. box: from map.box(tableId).
+      keepClear(box) {
+        if (!box || card.hidden) return;
+        // Work out where the card comes to rest (it may still be sliding in): it is pinned to the bottom of the screen.
+        const style = getComputedStyle(card);
+        const left = parseFloat(style.left) || 0;
+        const top = window.innerHeight - (parseFloat(style.bottom) || 0) - card.offsetHeight;
+        if (box.right < left || box.left > left + card.offsetWidth) return; // card is beside the map, not over it
+        const covered = box.bottom + 16 - top;
+        if (covered > 0) window.scrollBy({ top: covered, behavior: "smooth" });
       },
     };
   }
@@ -721,10 +985,15 @@ const SFF = (() => {
     const banner = $("#demo");
     if (config.demo && banner) {
       banner.hidden = false;
-      banner.innerHTML = `<b>Test mode</b> - fake scholars only. Judge code <code>${config.demoJudgeCode}</code>, check-in password <code>${config.demoAdminCode}</code>.`;
+      // The public page is the link that gets passed around, so it never shows the judge code
+      // or the check-in password - not even the test ones. The judge and check-in pages still do.
+      banner.innerHTML =
+        document.body.dataset.view === "public"
+          ? "<b>Test mode</b> - fake scholars only."
+          : `<b>Test mode</b> - fake scholars only. Judge code <code>${config.demoJudgeCode}</code>, check-in password <code>${config.demoAdminCode}</code>.`;
     }
     return config;
   }
 
-  return { $, api, areaFor, asButton, bracketIn, bracketList, chip, chipFor, clock, forgetRosters, judgedDots, portraitPhone, savedRoster, saveRoster, login, logout, savedCode, loadEvents, loadLayout, live, drawMap, drawLegend, search, toast, showDemoBanner };
+  return { $, api, areaFor, asButton, bracketIn, bracketList, chip, chipFor, clock, forgetRosters, judgedDots, portraitPhone, savedRoster, saveRoster, login, logout, savedCode, loadEvents, loadLayout, live, drawMap, drawLegend, iconFor, search, tableCard, toast, showDemoBanner };
 })();

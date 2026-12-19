@@ -8,6 +8,7 @@
   let students = [];
   let selectedId = null;
   let filter = "waiting";
+  let openTable = null; // the table whose "who is here" card is showing (tap a table with nobody picked)
   // Which grades this desk is checking in ("" = all). Each of the four desks picks its own.
   let station = (() => {
     try {
@@ -103,6 +104,7 @@
     renderList();
     renderAssign();
     renderRecent();
+    renderTable(); // keeps the open table card current as other desks check scholars in
   }
 
   // Shades the board spots on the map (or, on maps without spots, shows a count per table).
@@ -154,6 +156,7 @@
     SFF.drawLegend($("#legend"), layout);
     $("#mapTitle").textContent = layout.venue;
     selectedId = null;
+    closeTable();
     await refresh();
   }
 
@@ -225,6 +228,7 @@
 
   function select(id) {
     selectedId = id;
+    if (id) closeTable(); // the dark "assign" bar takes over from the table card
     renderList();
     renderAssign();
     // Bring the map up under the dark "assign" bar so the next tap is a table.
@@ -317,12 +321,36 @@
     const s = students.find((x) => x.id === selectedId);
     // Tapping a table with a scholar picked: move them if they are already here, otherwise check them in there.
     if (s) return seatAt(s, tableId, true);
+    // Nobody picked: open the card showing who is at this table. Tapping the same table again closes it.
+    if (openTable === tableId) return closeTable();
+    openTable = tableId;
+    renderTable();
+    tableCard.keepClear(map.box(tableId));
+  }
+
+  // ---------- who is at this table? ----------
+
+  // The card that opens when a table is tapped. Tapping a scholar in it picks them, ready to move or check in.
+  const tableCard = SFF.tableCard({
+    onPick: (id) => select(id),
+    onClose: closeTable,
+  });
+
+  function closeTable() {
+    openTable = null;
+    tableCard.hide();
+    if (map) map.mark(null);
+  }
+
+  // Fills the card for the open table. The desk sees everyone seated there, absent scholars included.
+  function renderTable() {
+    const table = openTable && layout.tables.find((t) => t.id === openTable);
+    if (!table) return;
     const here = students
-      .filter((x) => x.table === tableId)
-      .sort((a, b) => (a.seat || "").localeCompare(b.seat || ""))
-      .map((x) => (x.seat && map.hasSpots ? x.seat + " " : "") + x.name + (x.status === "here" ? "" : x.status === "absent" ? " (absent)" : " (not here yet)"));
-    const table = layout.tables.find((t) => t.id === tableId);
-    $("#tableInfo").textContent = `Table ${tableId} (${table.section}): ` + (here.length ? here.join(", ") : "empty");
+      .filter((x) => x.table === openTable)
+      .sort((a, b) => (a.seat || "").localeCompare(b.seat || "") || a.name.localeCompare(b.name));
+    tableCard.show(table, here, { layout, spots: map.hasSpots, empty: "Empty - no scholars are seated at this table." });
+    map.mark(openTable);
   }
 
   const picked = () => students.find((x) => x.id === selectedId);
@@ -338,6 +366,7 @@
   $("#assignUndo").addEventListener("click", () => picked() && setStatus(picked(), ""));
   $("#assignCancel").addEventListener("click", () => select(null));
 
+  $("#q").addEventListener("focus", closeTable); // the card would sit on top of the phone keyboard
   $("#q").addEventListener("input", renderList);
   // Enter in the search box picks the first scholar in the list.
   $("#q").addEventListener("keydown", (e) => {

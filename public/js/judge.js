@@ -11,6 +11,7 @@
   let selectedId = null;
   let chosenBracket = ""; // the bracket picked from the drop-down, remembered on this phone
   let collapsed = false; // on a phone, hide the other matches once one is picked so the answer is at the top
+  let openTable = null; // the table whose "who is here" card is showing (tap a table on the map)
   const isJudgeView = document.body.dataset.view === "judge";
   let mine = []; // ids of scholars this judge has looked up, remembered on this phone
   const mineKey = () => "sff-mine-" + eventId;
@@ -108,6 +109,7 @@
     renderBracket();
     renderFound();
     renderMine();
+    renderTable(); // someone at the open table may have just arrived
   }
 
   // ---------- judging brackets ----------
@@ -199,6 +201,7 @@
     SFF.drawLegend($("#legend"), layout);
     $("#mapTitle").textContent = layout.venue;
     selectedId = null;
+    closeTable();
     $("#q").value = "";
     $("#bracket").innerHTML = "";
     try {
@@ -242,6 +245,7 @@
   // tapped = the judge tapped a row (as opposed to us auto-picking the only match while they type)
   function select(id, tapped) {
     selectedId = id;
+    if (tapped) closeTable(); // the answer card takes over from the table card
     if (tapped) collapsed = true;
     if (tapped && !mine.includes(id)) {
       mine.unshift(id);
@@ -345,17 +349,43 @@
     }
   }
 
+  // ---------- who is at this table? ----------
+
+  // The card that opens when a table on the map is tapped. Tapping a scholar in it picks them.
+  const tableCard = SFF.tableCard({
+    onPick: (id) => select(id, true),
+    onClose: closeTable,
+  });
+
+  // A table on the map was tapped. Tapping the same table again closes its card.
   function showTable(tableId) {
+    if (openTable === tableId) return closeTable();
+    openTable = tableId;
+    renderTable();
+    tableCard.keepClear(map.box(tableId));
+  }
+
+  function closeTable() {
+    openTable = null;
+    tableCard.hide();
+    if (map) map.mark(null);
+  }
+
+  // Fills the card for the open table. Called again whenever the list changes, so it stays current.
+  function renderTable() {
+    const table = openTable && layout.tables.find((t) => t.id === openTable);
+    if (!table) return;
+    // Absent scholars are left out here, the same as on the rest of this page.
     const here = students
-      .filter((s) => s.table === tableId && s.status !== "absent")
-      .sort((a, b) => (a.seat || "").localeCompare(b.seat || ""))
-      .map((s) => (s.seat && map.hasSpots ? s.seat + " " : "") + s.name + (s.status === "here" ? "" : " (not here yet)"));
-    const table = layout.tables.find((t) => t.id === tableId);
-    $("#tableInfo").textContent = `Table ${tableId} (${table.section}): ` + (here.length ? here.join(", ") : "nobody yet");
+      .filter((s) => s.table === openTable && s.status !== "absent")
+      .sort((a, b) => (a.seat || "").localeCompare(b.seat || "") || a.name.localeCompare(b.name));
+    tableCard.show(table, here, { layout, spots: map.hasSpots, empty: "Nobody at this table yet." });
+    map.mark(openTable);
   }
 
   // ---------- wiring ----------
 
+  $("#q").addEventListener("focus", closeTable); // the card would sit on top of the phone keyboard
   $("#q").addEventListener("input", () => {
     collapsed = false;
     selectedId = null;
@@ -427,6 +457,7 @@
     drawMapNow();
     map.fill(students);
     renderFound();
+    renderTable();
   });
 
   $("#zoomIn").addEventListener("click", () => map.zoomIn());
