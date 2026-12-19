@@ -79,6 +79,9 @@ and the **Judge poster** (opens the judge view already signed in; the code rides
    for each scholar, their name, experiment, board spot and whether they have arrived. Tap a scholar in the card to pick them.
    Each experiment gets a small picture chosen from the words in its title, on a circle in the scholar's grade colour.
    To change the pictures, edit the `ICONS` list in `public/js/common.js`.
+   The card can be tucked away to free up the map: tap the grey grab handle on its top edge, or swipe the card down,
+   and it slides down to a slim bar ("Table 22 · Grade 7 · 4 scholars"). Tap the bar to bring it back. The card also
+   tucks itself away after 30 seconds without a touch (`TUCK_AFTER_MS` in `public/js/common.js`).
 7. **Names:** the judge and public views show first name and last initial only ("Olivia S."). Full names are sent
    to the check-in desk only. Judges and visitors search by first name, Entry ID, project or bracket.
 

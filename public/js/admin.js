@@ -321,11 +321,12 @@
     const s = students.find((x) => x.id === selectedId);
     // Tapping a table with a scholar picked: move them if they are already here, otherwise check them in there.
     if (s) return seatAt(s, tableId, true);
-    // Nobody picked: open the card showing who is at this table. Tapping the same table again closes it.
-    if (openTable === tableId) return closeTable();
+    // Nobody picked: open the card showing who is at this table. Tapping the same table again closes it
+    // (or brings the card back up, if it was tucked away).
+    if (openTable === tableId) return tableCard.isDown() ? tableCard.bringBack() : closeTable();
     openTable = tableId;
     renderTable();
-    tableCard.keepClear(map.box(tableId));
+    tableCard.keepClear(() => map.box(openTable));
   }
 
   // ---------- who is at this table? ----------

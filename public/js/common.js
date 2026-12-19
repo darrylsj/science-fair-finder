@@ -802,14 +802,35 @@ const SFF = (() => {
   // (on an iPad or laptop it sits bottom-left, under the list) so it is never hidden below the map.
   // It shows the table number in big type, then one row per scholar: name, experiment, and whether
   // they have arrived. Tapping a row picks that scholar.
+  //
+  // The card covers a lot of a phone screen, so it can be tucked away: tap the grab handle on its top
+  // edge (or swipe the card down) and it slides down, leaving a slim bar. Tap the bar to bring the card
+  // back. The card also tucks itself away after 30 seconds without a touch.
   //   options.onPick(studentId) - a scholar's row was tapped
-  //   options.onClose()         - the X button or the Escape key
+  //   options.onClose()         - an X button or the Escape key
   function tableCard(options = {}) {
+    const TUCK_AFTER_MS = 30000; // tuck the card away after this long without a touch
+    const SLIDE_MS = 360; // how long the slide takes - keep the same as the .36s in app.css (.tablecard)
+
+    // "closed" = nothing showing, "open" = the card is up, "down" = tucked away, with the slim bar showing
+    let state = "closed";
+    let shownId = null; // the table the card is about
+    let tuckTimer = null;
+    let settleTimer = null;
+    let boxNow = null; // tells us where the open table is on the screen (see keepClear)
+
+    // ----- the card -----
     const card = document.createElement("section");
-    card.className = "tablecard";
+    card.className = "tablecard down"; // "down" = slid off the bottom of the screen
     card.hidden = true;
-    card.setAttribute("aria-live", "polite"); // screen readers read the card out when it changes
     card.setAttribute("aria-label", "Who is at this table");
+
+    // The grab handle: a small grey bar on the top edge.
+    const grip = document.createElement("button");
+    grip.type = "button";
+    grip.className = "tablegrip";
+    grip.setAttribute("aria-label", "Tuck this card away");
+    grip.appendChild(document.createElement("span"));
 
     const big = document.createElement("div");
     big.className = "tablebig";
@@ -824,16 +845,19 @@ const SFF = (() => {
     const count = document.createElement("p");
     meta.append(area, count);
 
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "tableclose";
-    close.textContent = "\u00d7";
-    close.setAttribute("aria-label", "Close this table");
-    close.addEventListener("click", () => options.onClose && options.onClose());
+    function closeButton() {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tableclose";
+      button.textContent = "\u00d7";
+      button.setAttribute("aria-label", "Close this table");
+      button.addEventListener("click", () => options.onClose && options.onClose());
+      return button;
+    }
 
     const head = document.createElement("div");
     head.className = "tablehead";
-    head.append(big, meta, close);
+    head.append(big, meta, closeButton());
 
     const list = document.createElement("div");
     list.className = "results tablelist";
@@ -843,18 +867,154 @@ const SFF = (() => {
     const empty = document.createElement("p");
     empty.className = "tableempty";
 
-    card.append(head, list, empty);
-    document.body.appendChild(card);
+    // The part that scrolls when the list is longer than the card. The handle and heading stay put.
+    const body = document.createElement("div");
+    body.className = "tablebody";
+    body.append(list, empty);
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !card.hidden && options.onClose) options.onClose();
-    });
+    card.append(grip, head, body);
 
-    // The page leaves room for the card (and lifts pop-up messages above it): see .tableopen in app.css.
+    // ----- the slim bar that is left when the card is tucked away -----
+    const bar = document.createElement("div");
+    bar.className = "tablebar";
+    bar.hidden = true;
+    const barOpen = document.createElement("button");
+    barOpen.type = "button";
+    barOpen.className = "tablebaropen";
+    const barPill = document.createElement("span");
+    barPill.className = "tablebarpill";
+    const barText = document.createElement("span");
+    barText.className = "tablebartext";
+    const barArrow = document.createElement("span");
+    barArrow.className = "tablebararrow";
+    barArrow.setAttribute("aria-hidden", "true");
+    barOpen.append(barPill, barText, barArrow);
+    bar.append(barOpen, closeButton());
+
+    // The bar goes in first so the card sits on top of it.
+    document.body.append(bar, card);
+
+    // ----- up, down and closed -----
+
+    // The page leaves room for whichever part is showing (and lifts pop-up messages above it): see .tableopen in app.css.
     function measure() {
-      document.body.style.setProperty("--tablecard-h", (card.hidden ? 0 : card.offsetHeight) + "px");
+      const height = state === "open" ? card.offsetHeight : state === "down" ? bar.offsetHeight : 0;
+      document.body.style.setProperty("--tablecard-h", height + "px");
+      document.body.classList.toggle("tableopen", state !== "closed");
     }
     window.addEventListener("resize", measure);
+
+    // Starts the 30 second countdown again. Every touch on the card does this, so the card
+    // never drops away while someone is reading or scrolling it.
+    function restartTuckTimer() {
+      clearTimeout(tuckTimer);
+      if (state !== "open") return;
+      tuckTimer = setTimeout(() => {
+        if (state === "open") goTo("down");
+      }, TUCK_AFTER_MS);
+    }
+
+    function goTo(next) {
+      state = next;
+      clearTimeout(settleTimer);
+      clearTimeout(tuckTimer);
+      card.style.transition = ""; // hand the card back to the style sheet after a finger drag
+      card.style.transform = "";
+      if (next === "open") {
+        card.hidden = false;
+        card.offsetHeight; // makes the browser notice the card where it is now, so the slide up plays
+        card.classList.remove("down");
+        // The slim bar stays underneath until the card has slid up over it.
+        settleTimer = setTimeout(() => (bar.hidden = true), SLIDE_MS);
+      } else {
+        // Tucked away or closed: the card slides off the bottom of the screen. The slim bar is put
+        // in place first, while the card still covers it, so the card uncovers it on the way down.
+        bar.hidden = next !== "down";
+        card.classList.add("down");
+        if (next === "closed") settleTimer = setTimeout(() => (card.hidden = true), SLIDE_MS);
+      }
+      measure();
+      restartTuckTimer();
+    }
+
+    // On a phone the card covers the bottom of the screen. If it would hide the open table,
+    // slide the page up by just enough to show it.
+    function keepTableInView() {
+      const box = boxNow && boxNow();
+      if (!box || state !== "open") return;
+      // Work out where the card comes to rest (it may still be sliding in): it is pinned to the bottom of the screen.
+      const style = getComputedStyle(card);
+      const left = parseFloat(style.left) || 0;
+      const top = window.innerHeight - (parseFloat(style.bottom) || 0) - card.offsetHeight;
+      if (box.right < left || box.left > left + card.offsetWidth) return; // card is beside the map, not over it
+      const covered = box.bottom + 16 - top;
+      if (covered > 0) window.scrollBy({ top: covered, behavior: "smooth" });
+    }
+
+    function bringBack() {
+      if (state !== "down") return;
+      goTo("open");
+      keepTableInView();
+    }
+
+    // ----- the grab handle: tap it, or swipe the card down -----
+
+    // A swipe on the handle or the heading drags the card along with the finger. Let go after
+    // pulling it down a fair way and it tucks away; let go sooner and it springs back up.
+    let drag = null; // { id: which finger, y: where it started, moved: how far down it has gone, live: is the card following yet }
+    let justDragged = false; // so letting go after a drag is not also counted as a tap on the handle
+    function dragStart(e) {
+      if (state !== "open" || e.target.closest(".tableclose")) return;
+      drag = { id: e.pointerId, y: e.clientY, moved: 0, live: false };
+    }
+    function dragMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.moved = Math.max(0, e.clientY - drag.y);
+      if (!drag.live) {
+        if (drag.moved < 6) return; // a small wobble is still a tap
+        drag.live = true;
+        bar.hidden = false; // waiting underneath, to be uncovered
+        card.style.transition = "none"; // follow the finger exactly, with no lag
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+      card.style.transform = `translateY(${drag.moved}px)`;
+    }
+    function dragEnd(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { live, moved } = drag;
+      drag = null;
+      if (!live) return;
+      justDragged = true;
+      setTimeout(() => (justDragged = false), 80);
+      goTo(moved > Math.min(80, card.offsetHeight / 3) ? "down" : "open");
+    }
+    for (const part of [grip, head]) {
+      part.addEventListener("pointerdown", dragStart);
+      part.addEventListener("pointermove", dragMove);
+      part.addEventListener("pointerup", dragEnd);
+      part.addEventListener("pointercancel", dragEnd);
+      part.addEventListener("dragstart", (e) => e.preventDefault()); // a mouse must not pick the heading up as a "drag and drop"
+    }
+    grip.addEventListener("click", () => {
+      if (!justDragged && state === "open") goTo("down");
+    });
+
+    // The slim bar: a tap brings the card back, and so does a swipe up.
+    let barStartY = null;
+    barOpen.addEventListener("click", bringBack);
+    barOpen.addEventListener("pointerdown", (e) => (barStartY = e.clientY));
+    barOpen.addEventListener("pointerup", (e) => {
+      if (barStartY !== null && barStartY - e.clientY > 16) bringBack();
+      barStartY = null;
+    });
+
+    // Any touch, scroll or key press on the card starts the 30 seconds again.
+    for (const type of ["pointerdown", "pointermove", "wheel", "keydown", "focusin"]) card.addEventListener(type, restartTuckTimer, { passive: true });
+    body.addEventListener("scroll", restartTuckTimer, { passive: true });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state !== "closed" && options.onClose) options.onClose();
+    });
 
     return {
       // table: one entry from the map's table list. students: the scholars to list, already in order.
@@ -867,10 +1027,16 @@ const SFF = (() => {
         area.textContent = table.section + " area";
         const arrived = students.filter((s) => s.status === "here").length;
         const absent = students.filter((s) => s.status === "absent").length;
-        count.textContent = students.length
-          ? `${students.length} scholar${students.length === 1 ? "" : "s"} · ${arrived} arrived` + (absent ? ` · ${absent} absent` : "")
-          : "";
+        const howMany = `${students.length} scholar${students.length === 1 ? "" : "s"}`;
+        count.textContent = students.length ? `${howMany} · ${arrived} arrived` + (absent ? ` · ${absent} absent` : "") : "";
         count.hidden = students.length === 0;
+
+        // The slim bar says the same thing in one line.
+        barPill.style.background = table.color;
+        barPill.style.color = textColorFor(table.color);
+        barPill.textContent = "Table " + table.id;
+        barText.textContent = table.section + " · " + (students.length ? howMany : "empty");
+        barOpen.setAttribute("aria-label", `Table ${table.id}, ${table.section} area, ${students.length ? howMany : "empty"}. Show who is at this table`);
 
         list.innerHTML = "";
         for (const s of students) {
@@ -907,26 +1073,29 @@ const SFF = (() => {
         empty.textContent = extra.empty || "Nobody at this table yet.";
         empty.hidden = students.length > 0;
 
-        card.hidden = false;
-        document.body.classList.add("tableopen");
-        measure();
+        // A different table (or the first one): slide the card up and start the 30 seconds.
+        // The same table again (its list just refreshed itself): leave the card as it is, up or tucked away.
+        const fresh = state === "closed" || shownId !== table.id;
+        shownId = table.id;
+        if (fresh) {
+          body.scrollTop = 0;
+          goTo("open");
+        } else measure();
       },
+      // Closes the card altogether (it slides away, and the slim bar goes too).
       hide() {
-        card.hidden = true;
-        document.body.classList.remove("tableopen");
-        measure();
+        shownId = null;
+        if (state !== "closed") goTo("closed");
       },
-      // On a phone the card covers the bottom of the screen. If it would hide the table that was
-      // just tapped, slide the page up by just enough to show it. box: from map.box(tableId).
-      keepClear(box) {
-        if (!box || card.hidden) return;
-        // Work out where the card comes to rest (it may still be sliding in): it is pinned to the bottom of the screen.
-        const style = getComputedStyle(card);
-        const left = parseFloat(style.left) || 0;
-        const top = window.innerHeight - (parseFloat(style.bottom) || 0) - card.offsetHeight;
-        if (box.right < left || box.left > left + card.offsetWidth) return; // card is beside the map, not over it
-        const covered = box.bottom + 16 - top;
-        if (covered > 0) window.scrollBy({ top: covered, behavior: "smooth" });
+      // True while the card is tucked away and only the slim bar is showing.
+      isDown: () => state === "down",
+      // Brings a tucked-away card back up.
+      bringBack,
+      // whereIsIt: a function that returns where the open table is on the screen (map.box). The card uses
+      // it now, and again each time it comes back up, to keep that table from being hidden behind it.
+      keepClear(whereIsIt) {
+        boxNow = whereIsIt;
+        keepTableInView();
       },
     };
   }

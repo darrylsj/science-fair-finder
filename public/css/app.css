@@ -272,14 +272,40 @@ textarea { font-size: 16px; } /* smaller text makes iPhones zoom the whole page 
 
 /* ================= Dec 2026: the "who is at this table?" card ================= */
 /* Opens when a table on the map is tapped. Phones and upright iPads: a sheet across the bottom of the
-   screen, by your thumb. iPads held sideways and laptops: a card bottom-left, under the list, clear of the map. */
-.tablecard { position: fixed; left: 0; right: 0; bottom: 0; z-index: 14; background: var(--card); color: var(--ink);
+   screen, by your thumb. iPads held sideways and laptops: a card bottom-left, under the list, clear of the map.
+   It can be tucked away (tap the grab handle or swipe it down; it also goes by itself after 30 seconds),
+   which slides it off the bottom of the screen and leaves the slim bar (.tablebar) in its place. */
+.tablecard { position: fixed; left: 0; right: 0; bottom: 0; z-index: 14; display: flex; flex-direction: column; background: var(--card); color: var(--ink);
   border-top: 4px solid var(--ink); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 28px rgba(0,0,0,.28);
-  padding: 14px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
-  max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; animation: tablecard-up .18s ease-out; }
-@keyframes tablecard-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .tablecard { animation: none; } }
-.tablehead { display: flex; align-items: center; gap: 14px; }
+  padding: 0 calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  max-height: 62vh;
+  /* Sliding up: .36s, quick off the mark and gentle at the end, like the sheets on an iPhone. (SLIDE_MS in common.js is the same .36s.) */
+  transition: transform .36s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+/* "down" = slid off the bottom of the screen: an unhurried start, then away. It turns invisible once the slide
+   has finished, so it cannot be tabbed into. */
+.tablecard.down { transform: translateY(calc(100% + 40px)); visibility: hidden;
+  transition: transform .36s cubic-bezier(.45, 0, .25, 1), visibility 0s linear .36s; }
+@media (prefers-reduced-motion: reduce) { .tablecard, .tablecard.down { transition: none; } }
+/* The grab handle on the top edge: tap it, or swipe the card down. */
+.tablegrip { flex: none; height: 30px; margin: 0 -14px; border: 0; background: none; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.tablegrip span, .tablebar::before { width: 44px; height: 5px; border-radius: 3px; background: #b6bdc9; }
+.tablehead { flex: none; display: flex; align-items: center; gap: 14px; touch-action: none; }
+/* The parts you can swipe: no selecting the words by accident while dragging. */
+.tablegrip, .tablehead, .tablebar { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* The list scrolls here when it is taller than the card; the handle and heading stay put. */
+.tablebody { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* The slim bar left when the card is tucked away: tap it (or swipe up) to bring the card back. */
+.tablebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 13; display: flex; align-items: center; gap: 8px; background: var(--card); color: var(--ink);
+  border-top: 4px solid var(--ink); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 28px rgba(0,0,0,.28);
+  padding: 20px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); }
+.tablebar::before { content: ""; position: absolute; top: 9px; left: 50%; margin-left: -22px; } /* the same grab handle */
+.tablebaropen { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0;
+  text-align: left; cursor: pointer; touch-action: none; }
+.tablebarpill { flex: none; border-radius: 10px; border: 1.5px solid #2b2f36; padding: 5px 9px; font-size: 15px; font-weight: 750; }
+.tablebartext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+/* A small "up" arrow drawn with two borders. */
+.tablebararrow { flex: none; width: 11px; height: 11px; margin: 6px 2px 0 0; border-left: 2.5px solid var(--muted); border-top: 2.5px solid var(--muted); transform: rotate(45deg); }
+.tablebar .tableclose { align-self: center; }
 /* The table number, in the table's own colour from the map. */
 .tablebig { flex: none; min-width: 92px; border-radius: 16px; border: 1.5px solid #2b2f36; padding: 8px 14px; text-align: center; }
 .tablebig small { display: block; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
@@ -312,7 +338,7 @@ textarea { font-size: 16px; } /* smaller text makes iPhones zoom the whole page 
 .map-table.peek { opacity: 1; }
 .peekring { fill: none; stroke: var(--ink); stroke-width: .55; }
 /* Pop-up messages sit above the card, and the page leaves room to slide the map out from under it. */
-body.tableopen .toast { bottom: calc(var(--tablecard-h, 0px) + 14px); }
+body.tableopen .toast { bottom: calc(var(--tablecard-h, 0px) + 28px); }
 @media (max-width: 999px) {
   body.tableopen main { padding-bottom: calc(var(--tablecard-h, 0px) + 30px); }
 }
@@ -323,13 +349,17 @@ body.tableopen .toast { bottom: calc(var(--tablecard-h, 0px) + 14px); }
 }
 /* Phones held sideways have very little height: a slimmer heading leaves more room for the scholars. */
 @media (max-height: 480px) and (orientation: landscape) {
-  .tablecard { max-height: 78vh; padding-top: 10px; }
+  .tablecard { max-height: 78vh; }
+  .tablegrip { height: 22px; }
   .tablebig { min-width: 76px; padding: 5px 12px; border-radius: 12px; }
   .tablebig strong { font-size: 30px; }
   .tablelist { margin-top: 8px; }
   .tablelist > div { padding: 8px 6px; }
 }
 @media (min-width: 1000px) {
-  .tablecard { left: max(14px, calc((100vw - 1400px) / 2 + 14px)); right: auto; bottom: 14px; width: 380px; max-height: 70vh;
-    border: 1px solid var(--line); border-top: 4px solid var(--ink); border-radius: var(--radius); box-shadow: 0 10px 34px rgba(0,0,0,.28); padding: 16px; }
+  .tablecard, .tablebar { left: max(14px, calc((100vw - 1400px) / 2 + 14px)); right: auto; bottom: 14px; width: 380px;
+    border: 1px solid var(--line); border-top: 4px solid var(--ink); border-radius: var(--radius); box-shadow: 0 10px 34px rgba(0,0,0,.28); }
+  .tablecard { max-height: 70vh; padding: 0 16px 16px; }
+  .tablegrip { margin: 0 -16px; }
+  .tablebar { padding: 20px 16px 10px; }
 }

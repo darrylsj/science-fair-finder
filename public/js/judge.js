@@ -357,12 +357,13 @@
     onClose: closeTable,
   });
 
-  // A table on the map was tapped. Tapping the same table again closes its card.
+  // A table on the map was tapped. Tapping the same table again closes its card
+  // (or brings the card back up, if it was tucked away).
   function showTable(tableId) {
-    if (openTable === tableId) return closeTable();
+    if (openTable === tableId) return tableCard.isDown() ? tableCard.bringBack() : closeTable();
     openTable = tableId;
     renderTable();
-    tableCard.keepClear(map.box(tableId));
+    tableCard.keepClear(() => map.box(openTable));
   }
 
   function closeTable() {
