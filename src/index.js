@@ -140,7 +140,8 @@ export class FairRoom extends DurableObject {
 
   // The roster for one fair. Only the check-in desk gets full names: judges and visitors get
   // first name and last initial ("Olivia S."), shortened here on the server.
-  // Visitors (the public view) get names, projects, brackets and tables only.
+  // Visitors (the public view) get names, projects and tables only - no judging brackets,
+  // which are for judges and the check-in desk.
   // They are never told a scholar is absent - to a visitor that scholar is simply "not here yet".
   // Judges and the desk also get the "judged" dots: how many judges have marked each entry,
   // and whether this device is one of them.
@@ -156,7 +157,7 @@ export class FairRoom extends DurableObject {
     if (role === "visitor") {
       return this.sql
         .exec(
-          `SELECT id, project_no AS number, name, grade, category, title, section, bracket, seat,
+          `SELECT id, project_no AS number, name, grade, category, title, section, seat,
                   table_id AS "table", CASE WHEN status = 'here' THEN 'here' ELSE '' END AS status
            FROM students WHERE event = ? ORDER BY name COLLATE NOCASE`,
           event

@@ -83,7 +83,9 @@ and the **Judge poster** (opens the judge view already signed in; the code rides
    and it slides down to a slim bar ("Table 22 · Grade 7 · 4 scholars"). Tap the bar to bring it back. The card also
    tucks itself away after 30 seconds without a touch (`TUCK_AFTER_MS` in `public/js/common.js`).
 7. **Names:** the judge and public views show first name and last initial only ("Olivia S."). Full names are sent
-   to the check-in desk only. Judges and visitors search by first name, Entry ID, project or bracket.
+   to the check-in desk only. Judges and visitors search by first name, Entry ID or project.
+   Judging brackets are for judges and the check-in desk only: the public view does not show them, and the server
+   does not send them to visitors.
 
 ## Change a map or add a year
 

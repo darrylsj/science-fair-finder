@@ -93,6 +93,9 @@
         return;
       }
     }
+    // The public view does not show judging brackets. The server does not send them to visitors;
+    // this also clears any left in a list this phone saved before that change.
+    if (!isJudgeView) for (const s of students) s.bracket = "";
     const here = students.filter((s) => s.status === "here").length;
     const absent = students.filter((s) => s.status === "absent").length;
     const summary = students.length
