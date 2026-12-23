@@ -42,6 +42,14 @@ function shortName(fullName) {
   return words.join(" ") + " " + family[0].toUpperCase() + ".";
 }
 
+// Judgify's "Assigned Group" -> the bracket name used on the roster, or "" when it is not a bracket.
+function bracketFromGroup(group) {
+  const text = String(group || "").replace(/^\s*bracket\s*/i, "").trim();
+  if (/^\d{1,2}\s*-\s*\d+$/.test(text)) return text.replace(/\s+/g, "");
+  const expo = text.replace(/[\s-]+/g, "").match(/^(Expo[A-Za-z]+?)(\d+)$/i);
+  return expo ? `${expo[1]}-${expo[2]}` : "";
+}
+
 function clean(value, maxLength) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
@@ -96,6 +104,16 @@ export class FairRoom extends DurableObject {
         // column already exists
       }
     }
+    // The judge list from Judgify: each judge's name and the bracket they were assigned.
+    // Email addresses in that export are never stored.
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS judges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event TEXT NOT NULL,
+        name TEXT NOT NULL,
+        bracket TEXT NOT NULL
+      );
+    `);
     // Which judges have judged which entries. A "judge" here is one phone or tablet
     // (each device gets a random id), so nobody has to create an account.
     this.sql.exec(`
@@ -340,6 +358,12 @@ export class FairRoom extends DurableObject {
       }
     }
 
+    // The judge list, so a judge can pick their own name and land in their bracket.
+    if (action === "judges" && method === "GET") {
+      const judges = this.sql.exec("SELECT name, bracket FROM judges WHERE event = ? ORDER BY name COLLATE NOCASE", event).toArray();
+      return json({ judges });
+    }
+
     // A judge marks an entry as judged (done: true) or takes the mark back (done: false).
     if (action === "judged" && method === "POST") {
       if (!device) return json({ error: "Missing device id." }, 400);
@@ -398,6 +422,29 @@ export class FairRoom extends DurableObject {
       );
       this.broadcast(event);
       return json({ ok: true });
+    }
+
+    // Upload the judge list (the Judgify judge export). rows: [{ name, group }].
+    // "Assigned Group" is turned into a bracket name: "Bracket 7-2" -> "7-2", "Expo-Enviro-2" -> "ExpoEnviro-2".
+    // Judges whose group is not a bracket (Tech Leads, "All Shortlisted Submissions...") are left out.
+    if (action === "judges" && method === "POST") {
+      const rows = Array.isArray(body.rows) ? body.rows.slice(0, 600) : [];
+      this.sql.exec("DELETE FROM judges WHERE event = ?", event);
+      let added = 0;
+      let skipped = 0;
+      for (const row of rows) {
+        let name = clean(row.name, 80).replace(/\s+/g, " ");
+        const bracket = bracketFromGroup(row.group);
+        if (!name || !bracket) {
+          skipped++;
+          continue;
+        }
+        if (this.demoMode) name = shortName(name); // test mode never stores full names
+        this.sql.exec("INSERT INTO judges (event, name, bracket) VALUES (?, ?, ?)", event, name, bracket);
+        added++;
+      }
+      this.broadcast(event);
+      return json({ ok: true, added, skipped });
     }
 
     // Make (or remake) the seating plan.

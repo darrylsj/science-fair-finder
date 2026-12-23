@@ -214,6 +214,49 @@
     }
     loadMine();
     await refresh();
+    loadJudges();
+  }
+
+  // ---------- the judge list ----------
+  // If the desk has uploaded the judge list, a judge picks their own name and the page
+  // jumps to the bracket they were assigned. The choice is remembered on this phone.
+  async function loadJudges() {
+    const bar = document.getElementById("whoBar");
+    if (!bar || !isJudgeView) return;
+    let judges = [];
+    try {
+      judges = (await SFF.api(`/events/${eventId}/judges`)).judges;
+    } catch {
+      judges = []; // offline or an older server: the bracket drop-down still works
+    }
+    bar.hidden = judges.length === 0;
+    const select = $("#judgeName");
+    select.innerHTML = '<option value="">Pick your name...</option>';
+    let saved = "";
+    try {
+      saved = localStorage.getItem("sff-judge-" + eventId) || "";
+    } catch {
+      saved = "";
+    }
+    judges.forEach((judge, i) => {
+      const option = document.createElement("option");
+      option.value = String(i);
+      option.dataset.bracket = judge.bracket;
+      option.textContent = `${judge.name}  (${judge.bracket})`;
+      if (judge.name + "|" + judge.bracket === saved) option.selected = true;
+      select.appendChild(option);
+    });
+    select.onchange = () => {
+      const option = select.selectedOptions[0];
+      if (!option || !option.dataset.bracket) return;
+      try {
+        localStorage.setItem("sff-judge-" + eventId, option.textContent.replace(/\s+\((.*)\)$/, "|$1"));
+      } catch {
+        // private browsing: it just lasts until the page closes
+      }
+      $("#bracket").value = option.dataset.bracket;
+      $("#bracket").dispatchEvent(new Event("change"));
+    };
   }
 
   // ---------- drawing ----------
