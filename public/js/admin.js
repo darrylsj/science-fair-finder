@@ -189,11 +189,14 @@
     list.innerHTML = "";
     for (const s of rows.slice(0, MAX_ROWS)) {
       const li = document.createElement("div");
-      if (s.id === selectedId) li.className = "sel";
+      li.className = s.id === selectedId ? "deskrow sel" : "deskrow";
       const who = document.createElement("div");
       who.className = "who";
       const name = document.createElement("b");
       name.textContent = s.name;
+      // Line 2 is the project, then grade and bracket; the table and the button go underneath.
+      const project = document.createElement("em");
+      project.textContent = s.title || "";
       if (s.number) {
         const number = document.createElement("i");
         number.textContent = "#" + s.number;
@@ -201,10 +204,13 @@
       }
       const sub = document.createElement("span");
       sub.textContent = [s.grade && "Grade " + s.grade, s.bracket && "Bracket " + s.bracket, s.category].filter(Boolean).join(" · ");
-      who.append(name, sub, SFF.judgedDots(s)); // one dot per judge who has judged this entry
+      who.append(name, project, sub, SFF.judgedDots(s)); // one dot per judge who has judged this entry
       // Waiting scholars show the table they will be sent to; the Arrived button sits beside it.
       const where = s.status ? SFF.chipFor(s) : { text: s.table ? "Table " + s.table : "No table", kind: "wait" };
-      li.append(who, SFF.chip(where));
+      const acts = document.createElement("div");
+      acts.className = "acts";
+      acts.appendChild(SFF.chip(where));
+      li.append(who, acts);
       SFF.asButton(li, () => select(s.id));
       if (!s.status) {
         // The one-tap check-in. (A real button, so it does not also open the scholar's panel.)
@@ -218,7 +224,7 @@
           arrive(s);
         });
         go.addEventListener("keydown", (e) => e.stopPropagation());
-        li.appendChild(go);
+        acts.appendChild(go);
       }
       list.appendChild(li);
     }

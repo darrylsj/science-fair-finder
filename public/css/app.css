@@ -363,3 +363,9 @@ body.tableopen .toast { bottom: calc(var(--tablecard-h, 0px) + 28px); }
   .tablegrip { margin: 0 -16px; }
   .tablebar { padding: 20px 16px 10px; }
 }
+
+/* Check-in desk rows (Dec 23): name, then project, then the table and the Arrived button underneath. */
+.results > div.deskrow { display: block; padding: 12px 8px; }
+.deskrow .who em:empty { display: none; }
+.deskrow .acts { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.deskrow .acts .go { flex: 1; }
