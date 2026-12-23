@@ -481,9 +481,8 @@ export class FairRoom extends DurableObject {
     // Upload a roster. In test mode real full names never sit behind the public demo codes (see below).
     if (action === "import" && method === "POST") {
       const rows = Array.isArray(body.rows) ? body.rows.slice(0, MAX_STUDENTS_PER_EVENT) : [];
-      // Test mode (public demo codes): a roster can be uploaded for trying things out, but full
-      // names are never stored - each one is cut to first name and last initial on the way in.
-      if (this.demoMode) for (const row of rows) if (row && row.name) row.name = shortName(row.name);
+      // Full names are stored. Only the check-in desk (admin) is ever sent them:
+      // judges and the public get first name and last initial (see listStudents).
       if (rows.length === 0) return json({ error: "No rows found in that file." }, 400);
       // mode "replace": start over.  "add": keep everyone, add these rows.
       // mode "merge": match on project number (or name) and update that scholar, add the rest.
