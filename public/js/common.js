@@ -414,31 +414,14 @@ const SFF = (() => {
     const groups = {};
     for (const t of layout.tables) {
       // Tables are drawn a little fatter than real life so the numbers are readable on a phone.
-      // Maps with board spots keep them slimmer, to leave room for the little squares beside them.
       const upright = t.h >= t.w;
-      const fat = layout.slots ? 4.3 : 5.6;
+      const fat = 5.6;
       const w = upright ? Math.max(t.w, fat) : t.w;
-      const h = upright ? t.h : Math.max(t.h, layout.slots ? 4.3 : 5.2);
+      const h = upright ? t.h : Math.max(t.h, 5.2);
       const g = el("g", { class: "map-table", "data-id": t.id, tabindex: 0, role: "button", "aria-label": `Table ${t.id}, ${t.section}` });
       g.appendChild(el("title", {}, `Table ${t.id} - ${t.section}`));
       g.appendChild(el("rect", { class: "body", x: t.x - w / 2, y: t.y - h / 2, width: w, height: h, rx: 0.8, fill: t.color }));
-      g.appendChild(el("text", { x: t.x, y: t.y + (layout.slots ? 1.2 : 1.35), "text-anchor": "middle", "font-size": layout.slots ? 3.3 : 3.7, fill: textColorFor(t.color) }, t.id));
-      // One small square per display board, like the committee's drawing. They are lettered
-      // A, B (first pair) then C, D (second pair), left before right as the drawing is printed.
-      const spots = {};
-      if (layout.slots) {
-        const places = t.capacity >= 3 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : t.capacity === 2 ? [[-1, 0], [1, 0]] : [[-1, -1]];
-        places.slice(0, t.capacity).forEach(([side, end], i) => {
-          // Worked out for an upright table, then turned with the map if the map is turned.
-          let dx = side * ((upright ? w : h) / 2 + 0.82);
-          let dy = end * (upright ? h : w) * 0.23;
-          if (!upright) [dx, dy] = [-dy, dx];
-          const letter = "ABCD"[i];
-          const box = el("rect", { class: "spot", x: t.x + dx - 0.65, y: t.y + dy - 0.65, width: 1.3, height: 1.3, rx: 0.2, fill: t.color });
-          g.appendChild(box);
-          spots[letter] = { box, x: t.x + dx, y: t.y + dy };
-        });
-      }
+      g.appendChild(el("text", { x: t.x, y: t.y + 1.35, "text-anchor": "middle", "font-size": 3.7, fill: textColorFor(t.color) }, t.id));
       g.addEventListener("click", (e) => {
         if (justDragged) return;
         // On a phone showing the whole room, tables are too small to hit reliably.
@@ -455,7 +438,7 @@ const SFF = (() => {
         if (options.onTable) options.onTable(t.id);
       });
       svg.appendChild(g);
-      groups[t.id] = { g, t, w, h, spots };
+      groups[t.id] = { g, t, w, h };
     }
 
     const overlay = el("g", {});
@@ -594,10 +577,8 @@ const SFF = (() => {
       zoomOut: () => zoomCenter(1 / 1.6),
       wholeRoom: () => glideTo(full),
       // Light up one table (or pass null to clear). zoom: true also glides the map to it.
-      // seat: the scholar's board spot at that table (a letter), which gets its own marker.
-      highlight(tableId, zoom, seat) {
+      highlight(tableId, zoom) {
         overlay.innerHTML = "";
-        svg.querySelectorAll(".spot.me").forEach((n) => n.classList.remove("me"));
         for (const id in groups) {
           groups[id].g.classList.toggle("hit", id === tableId);
           groups[id].g.classList.toggle("dim", Boolean(tableId) && id !== tableId);
@@ -605,31 +586,19 @@ const SFF = (() => {
         const hit = groups[tableId];
         if (!hit) return;
         overlay.appendChild(el("circle", { class: "pulse", cx: hit.t.x, cy: hit.t.y, r: 7 }));
-        const spot = hit.spots[seat];
-        if (spot) {
-          spot.box.classList.add("me");
-          overlay.appendChild(el("circle", { class: "here", cx: spot.x, cy: spot.y, r: 1.25 }));
-        }
         if (zoom) {
           // Phones get a closer look than tablets, where the whole room is already readable.
           const w = full.w / (layout.turned ? 1.6 : svg.getBoundingClientRect().width < 520 ? 2.2 : 1.5);
           glideTo({ w, x: hit.t.x - w / 2, y: hit.t.y - (w * full.h) / full.w / 2 });
         }
       },
-      // Light up several scholars at once (a whole judging bracket). list: [{ table, seat }].
+      // Light up several scholars at once (a whole judging bracket). list: [{ table }].
       highlightMany(list, zoom) {
         overlay.innerHTML = "";
-        svg.querySelectorAll(".spot.me").forEach((n) => n.classList.remove("me"));
         const wanted = new Set(list.map((item) => item.table).filter((id) => groups[id]));
         for (const id in groups) {
           groups[id].g.classList.toggle("hit", wanted.has(id));
           groups[id].g.classList.toggle("dim", wanted.size > 0 && !wanted.has(id));
-        }
-        for (const item of list) {
-          const spot = groups[item.table] && groups[item.table].spots[item.seat];
-          if (!spot) continue;
-          spot.box.classList.add("me");
-          overlay.appendChild(el("circle", { class: "here", cx: spot.x, cy: spot.y, r: 1.25 }));
         }
         if (!zoom || wanted.size === 0) return;
         // Glide to a view that fits every table in the bracket.
@@ -638,27 +607,16 @@ const SFF = (() => {
         const w = Math.min(full.w, Math.max(Math.max(...xs) - Math.min(...xs) + 30, ((Math.max(...ys) - Math.min(...ys) + 30) * full.w) / full.h, full.w / 2.2));
         glideTo({ w, x: (Math.max(...xs) + Math.min(...xs)) / 2 - w / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - (w * full.h) / full.w / 2 });
       },
-      // Shade each board spot: taken in the seating plan, or the scholar has arrived.
-      fill(students) {
-        svg.querySelectorAll(".spot").forEach((n) => n.classList.remove("planned", "arrived", "away"));
-        for (const s of students) {
-          const spot = groups[s.table] && groups[s.table].spots[s.seat];
-          if (spot) spot.box.classList.add(s.status === "here" ? "arrived" : s.status === "absent" ? "away" : "planned");
-        }
-      },
-      hasSpots: Boolean(layout.slots),
       // A dark ring on the table whose "who is here" card is open (pass null to clear it).
       mark(tableId) {
         svg.querySelectorAll(".peekring").forEach((n) => n.remove());
         for (const id in groups) groups[id].g.classList.toggle("peek", id === tableId);
         const hit = groups[tableId];
         if (!hit) return;
-        // The ring is drawn a little outside the table (and its board squares), so it shows up
+        // The ring is drawn a little outside the table, so it shows up
         // on every table colour, black and white included.
-        const upright = hit.t.h >= hit.t.w;
-        const beside = layout.slots ? 2.3 : 0.9; // room for the board squares beside the table
-        const w = hit.w + 2 * (upright ? beside : 0.9);
-        const h = hit.h + 2 * (upright ? 0.9 : beside);
+        const w = hit.w + 1.8;
+        const h = hit.h + 1.8;
         svg.insertBefore(el("rect", { class: "peekring", x: hit.t.x - w / 2, y: hit.t.y - h / 2, width: w, height: h, rx: 1.4, "pointer-events": "none" }), overlay);
       },
       // Where a table is on the screen right now, so the card can keep clear of it.
@@ -1018,7 +976,7 @@ const SFF = (() => {
 
     return {
       // table: one entry from the map's table list. students: the scholars to list, already in order.
-      // extra.layout: the map (for the grade colours). extra.spots: true when this map has lettered board spots.
+      // extra.layout: the map (for the grade colours).
       // extra.empty: what to say for an empty table.
       show(table, students, extra = {}) {
         big.style.background = table.color;
@@ -1043,7 +1001,7 @@ const SFF = (() => {
           // Each row is laid out as a small grid (see .tablelist in app.css):
           //   (icon)  Name ................. [Arrived]
           //           Experiment name, in full
-          //           Spot A · #Entry ID · Bracket
+          //           #Entry ID · Bracket
           const row = document.createElement("div");
           // A picture for the experiment, on a circle in the scholar's grade colour.
           const circle = document.createElement("span");
@@ -1064,7 +1022,7 @@ const SFF = (() => {
           project.textContent = s.title || "No project title on the roster";
           const more = document.createElement("small");
           more.className = "tablemore";
-          more.textContent = [extra.spots && s.seat && "Spot " + s.seat, s.number && "#" + s.number, s.bracket && "Bracket " + s.bracket].filter(Boolean).join(" · ");
+          more.textContent = [s.number && "#" + s.number, s.bracket && "Bracket " + s.bracket].filter(Boolean).join(" · ");
           row.append(circle, name, chip(where), project, more, judgedDots(s));
           asButton(row, () => options.onPick && options.onPick(s.id));
           list.appendChild(row);
