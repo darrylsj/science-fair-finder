@@ -107,7 +107,6 @@
       : `${summary} · updated ${SFF.clock(Date.now())}`;
     $("#dot").classList.toggle("off", Boolean(offlineSince));
     fillBrackets();
-    map.fill(students);
     renderResults();
     renderBracket();
     renderFound();
@@ -311,17 +310,16 @@
     // On a phone, a picked scholar brings the map up right under the answer (see .picked in app.css),
     // so the judge does not have to scroll past the whole bracket list to see the table.
     document.body.classList.toggle("picked", Boolean(s));
-    $("#foundSpot").textContent = s && s.table && s.seat && s.status !== "absent" && map && map.hasSpots ? "Spot " + s.seat : "";
     if (!s) {
       map && map.highlight(null);
       showBracketOnMap(false); // nobody picked: light the whole bracket again, if one is chosen
       return;
     }
     const table = layout.tables.find((t) => t.id === s.table);
-    // Tables are shared: say who else has a board at this one.
+    // Tables are shared: say who else is at this one.
     const mates = s.table ? students.filter((x) => x.table === s.table && x.id !== s.id && x.status !== "absent").map((x) => x.name) : [];
     $("#foundMates").textContent = mates.length ? "Also at this table: " + mates.join(", ") : "";
-    const whereBits = [table && table.section + " area", s.seat && map.hasSpots && "board spot " + s.seat, s.bracket && "bracket " + s.bracket];
+    const whereBits = [table && table.section + " area", s.bracket && "bracket " + s.bracket];
     $("#foundName").textContent = s.name + (s.number ? "  #" + s.number : "");
     $("#foundTitle").textContent = s.title || "";
     $("#foundDots").innerHTML = "";
@@ -347,7 +345,7 @@
       $("#foundTable").textContent = s.table;
       $("#foundWhere").textContent =
         (s.status === "here" ? "" : "Not here yet - this will be their table. ") + whereBits.filter(Boolean).join(" · ");
-      map.highlight(s.table, scroll, s.seat);
+      map.highlight(s.table, scroll);
       // On a phone the map sits below the answer, so bring both into view.
       if (scroll && !wide()) $("#found").scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
@@ -425,8 +423,8 @@
     // Absent scholars are left out here, the same as on the rest of this page.
     const here = students
       .filter((s) => s.table === openTable && s.status !== "absent")
-      .sort((a, b) => (a.seat || "").localeCompare(b.seat || "") || a.name.localeCompare(b.name));
-    tableCard.show(table, here, { layout, spots: map.hasSpots, empty: "Nobody at this table yet." });
+      .sort((a, b) => a.name.localeCompare(b.name));
+    tableCard.show(table, here, { layout, empty: "Nobody at this table yet." });
     map.mark(openTable);
   }
 
@@ -502,7 +500,6 @@
   window.addEventListener("resize", () => {
     if (!layout || SFF.portraitPhone() === mapTurned) return;
     drawMapNow();
-    map.fill(students);
     renderFound();
     renderTable();
   });

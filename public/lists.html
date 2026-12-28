@@ -67,7 +67,7 @@
     };
     const byLast = (a, b) => lastFirst(a).localeCompare(lastFirst(b));
     const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
-    const spot = (s) => (s.table ? s.table + (s.seat && layout.slots ? " " + s.seat : "") : "-");
+    const tableOf = (s) => s.table || "-";
 
     function grid(parent, heads, rows) {
       const table = make("table", undefined, parent);
@@ -92,23 +92,23 @@
           const part = make("section", undefined, out);
           make("h1", `Scholar check-in - ${title}`, part);
           make("p", `${layout.name} · ${rows.length} scholars · tick the box and send the scholar to their table.`, part).className = "note";
-          grid(part, ["", "Scholar", "Grade", "Entry ID", "Bracket", "Table"], rows.map((s) => ["[]", lastFirst(s), s.grade, s.number, s.bracket, spot(s)]));
+          grid(part, ["", "Scholar", "Grade", "Entry ID", "Bracket", "Table"], rows.map((s) => ["[]", lastFirst(s), s.grade, s.number, s.bracket, tableOf(s)]));
         }
       },
-      // One card per table: handy for escorts, and for taping board labels to the right spot.
+      // One card per table: handy for escorts.
       tables() {
         const part = make("section", undefined, out);
         make("h1", "Who sits at each table", part);
-        make("p", layout.slots ? "A and B are the first pair of board spots, C and D the second pair, as drawn on the map." : layout.name, part).className = "note";
+        make("p", layout.name, part).className = "note";
         const cards = make("div", undefined, part);
         cards.className = "cards";
         for (const t of [...layout.tables].sort((a, b) => natural(a.id, b.id))) {
-          const here = students.filter((s) => s.table === t.id).sort((a, b) => (a.seat || "").localeCompare(b.seat || ""));
+          const here = students.filter((s) => s.table === t.id).sort((a, b) => a.name.localeCompare(b.name));
           const card = make("div", undefined, cards);
           card.className = "cardx";
           make("b", "Table " + t.id, card);
           make("small", t.section, card);
-          for (const s of here) make("div", (s.seat && layout.slots ? s.seat + "  " : "") + s.name + "  (" + [s.number, s.bracket].filter(Boolean).join(", ") + ")", card);
+          for (const s of here) make("div", s.name + "  (" + [s.number, s.bracket].filter(Boolean).join(", ") + ")", card);
           if (here.length === 0) make("div", "empty", card);
         }
       },
@@ -122,7 +122,7 @@
         for (const bracket of names) {
           make("h2", "Bracket " + bracket, part);
           const rows = students.filter((s) => s.bracket === bracket).sort((a, b) => natural(a.number, b.number));
-          grid(part, ["Entry ID", "Scholar", "Grade", "Table", "Project"], rows.map((s) => [s.number, s.name, s.grade, spot(s), s.title]));
+          grid(part, ["Entry ID", "Scholar", "Grade", "Table", "Project"], rows.map((s) => [s.number, s.name, s.grade, tableOf(s), s.title]));
         }
       },
     };

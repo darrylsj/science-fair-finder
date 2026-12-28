@@ -60,8 +60,8 @@ and the **Judge poster** (opens the judge view already signed in; the code rides
 1. **Upload the roster** (check-in desk > Roster tools). Columns: name, number (the Entry ID, like `Hyp-0042`), grade, category, title.
 2. **Add the brackets** when they are final: upload a file with just `number` and `bracket` (like `7-2`) and choose
    "Update scholars already here". Nothing else is lost.
-3. **Make the seating plan**: "Seat everyone without a table". Each scholar gets a table in their grade's area and a
-   display-board spot (A to D), with bracket-mates next to each other. Move anyone by tapping their name, then a table.
+3. **Make the seating plan**: "Seat everyone without a table". Each scholar gets a table in their grade's area,
+   with bracket-mates at the same or neighbouring tables. (Scholars are sent to a table, not to a lettered place at it.) Move anyone by tapping their name, then a table.
 4. **Print** (check-in desk > Things to print): check-in lists for the four grade desks, table cards, bracket lists,
    the one-page gym map with the judge QR code for judge packets, and the QR posters.
 
@@ -76,7 +76,7 @@ and the **Judge poster** (opens the judge view already signed in; the code rides
 5. Visitors use the public view. It never says a scholar is absent, only "not here yet".
    The public view never shows the judge code or the check-in password, not even the test ones.
 6. **Who is at a table?** Tap any table on the map (all three views). A card slides up with the table number and,
-   for each scholar, their name, experiment, board spot and whether they have arrived. Tap a scholar in the card to pick them.
+   for each scholar, their name, experiment and whether they have arrived. Tap a scholar in the card to pick them.
    Each experiment gets a small picture chosen from the words in its title, on a circle in the scholar's grade colour.
    To change the pictures, edit the `ICONS` list in `public/js/common.js`.
    The card can be tucked away to free up the map: tap the grey grab handle on its top edge, or swipe the card down,
@@ -119,3 +119,8 @@ Then open <http://localhost:8787>.
   need a connection; the desk is told clearly when one did not save.
 - **Phones held upright** show the room turned a quarter turn so tables are bigger; sideways shows the printed-map view.
 - **Next ideas.** QR "you are here" signs at aisle ends, then NFC tags - see the wayfinding notes in the Claude project.
+
+## Tests
+
+`npm test` runs the checks in `tests/` against a local copy of the app. Start the app first with
+`npx wrangler dev --port 8787` (leave the access codes unset so the test codes work).

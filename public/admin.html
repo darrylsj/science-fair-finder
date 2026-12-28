@@ -126,7 +126,7 @@
           <button id="clear" class="btn danger small" type="button">Delete this roster</button>
         </div>
         <h2 style="margin-top:18px">Upload the real roster (CSV)</h2>
-        <p class="hint">Columns: <b>name</b> (or first name + last name), number (the Entry ID), grade, category, title, bracket, table, seat. Only name is required. To add brackets later, upload a file with just <b>number</b> and <b>bracket</b> and choose "Update". Export from Judgify or a Google Sheet, then choose the file or paste it here.</p>
+        <p class="hint">Columns: <b>name</b> (or first name + last name), number (the Entry ID), grade, category, title, bracket, table. Only name is required. To add brackets later, upload a file with just <b>number</b> and <b>bracket</b> and choose "Update". Export from Judgify or a Google Sheet, then choose the file or paste it here.</p>
         <div class="row"><input id="csvFile" type="file" accept=".csv,text/csv"></div>
         <div class="row"><textarea id="csvText" placeholder="name,grade,category,title"></textarea></div>
         <div class="row">
@@ -155,7 +155,7 @@
       <div id="map" class="mapwrap"></div>
       <div id="legend" class="legend"></div>
       <p id="turnNote" class="hint" hidden>The room is turned sideways so the tables are bigger on your phone. Turn the phone sideways to match the printed map.</p>
-      <p id="tableInfo" class="hint">The small squares are display boards: pale = free, shaded = in the seating plan, solid = arrived. Tap a table to see who is there. To move a scholar, tap their name, then tap a table.</p>
+      <p id="tableInfo" class="hint">The small number on a table is how many scholars are placed there. Tap a table to see who is there. To move a scholar, tap their name, then tap a table.</p>
     </section>
    </div>
   </div>

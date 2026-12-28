@@ -83,7 +83,6 @@ def make_2026():
 
     return {
         "id": "2026",
-        "slots": True,  # draw a small square for each display board, like the drawing
         "areas": [
             {"name": g3, "grades": ["3"]}, {"name": g4, "grades": ["4"]}, {"name": g56, "grades": ["5", "6"]},
             {"name": g78, "grades": ["7", "8"]}, {"name": g910, "grades": ["9", "10"]},

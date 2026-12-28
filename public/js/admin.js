@@ -107,10 +107,8 @@
     renderTable(); // keeps the open table card current as other desks check scholars in
   }
 
-  // Shades the board spots on the map (or, on maps without spots, shows a count per table).
+  // Shows on each table how many scholars are placed there.
   function drawOnMap() {
-    map.fill(students);
-    if (map.hasSpots) return;
     const counts = {};
     for (const s of students) if (s.table) counts[s.table] = (counts[s.table] || 0) + 1;
     map.counts(counts);
@@ -259,14 +257,14 @@
     $("#assignInfo").textContent =
       [s.grade && "Grade " + s.grade, s.bracket && "bracket " + s.bracket, s.number].filter(Boolean).join(" · ") +
       ` — ${state}. ` +
-      (s.table ? `Table ${s.table}${s.seat && map.hasSpots ? ", board spot " + s.seat : ""}. Tap another table on the map to move them.`
+      (s.table ? `Table ${s.table}. Tap another table on the map to move them.`
         : "No table yet: tap one in the dashed area of the map, or type the number.");
     $("#assignTable").value = s.table || "";
     $("#assignHere").hidden = s.status === "here";
     $("#assignHere").textContent = s.table ? `\u2713 Arrived (table ${s.table})` : "\u2713 Arrived";
     $("#assignAbsent").hidden = s.status === "absent";
     $("#assignUndo").hidden = !s.status;
-    map.highlight(s.table || null, false, s.seat);
+    map.highlight(s.table || null, false);
     map.suggest(s.table ? null : SFF.areaFor(layout, s));
   }
 
@@ -355,8 +353,8 @@
     if (!table) return;
     const here = students
       .filter((x) => x.table === openTable)
-      .sort((a, b) => (a.seat || "").localeCompare(b.seat || "") || a.name.localeCompare(b.name));
-    tableCard.show(table, here, { layout, spots: map.hasSpots, empty: "Empty - no scholars are seated at this table." });
+      .sort((a, b) => a.name.localeCompare(b.name));
+    tableCard.show(table, here, { layout, empty: "Empty - no scholars are seated at this table." });
     map.mark(openTable);
   }
 
@@ -490,7 +488,6 @@
     const iLast = col("last");
     const iNumber = col("entry id", "project number", "project #", "project id", "number", "no.", "id");
     const iBracket = col("bracket");
-    const iSeat = col("seat", "spot");
     const iGrade = col("grade");
     const iCategory = col("category", "type");
     const iTitle = col("title", "project");
@@ -506,7 +503,6 @@
       table: get(r, iTable),
       section: get(r, iSection),
       bracket: get(r, iBracket).replace(/^bracket\s*/i, ""),
-      seat: get(r, iSeat),
     })).filter((s) => s.name || s.number);
   }
 
