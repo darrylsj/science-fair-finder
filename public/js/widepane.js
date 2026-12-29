@@ -56,13 +56,15 @@
   // top (a new screen) moves the column.
   const app = document.getElementById("app");
   const scrollWindow = window.scrollTo.bind(window);
-  window.scrollTo = (x, y) => {
-    const top = typeof x === "object" && x ? x.top : y;
-    if (typeof top === "number") app.scrollTop = top;
-    else scrollWindow(x, y);
-  };
-  // ...and a page keeping its place through a live refresh reads the column's position.
-  Object.defineProperty(window, "scrollY", { configurable: true, get: () => app.scrollTop });
+  try {
+    window.scrollTo = (x, y) => {
+      const top = typeof x === "object" && x ? x.top : y;
+      if (typeof top === "number") app.scrollTop = top;
+      else scrollWindow(x, y);
+    };
+    // ...and a page keeping its place through a live refresh reads the column's position.
+    Object.defineProperty(window, "scrollY", { configurable: true, get: () => app.scrollTop });
+  } catch (e) {}
   const side = document.createElement("aside");
   side.className = "side";
   side.setAttribute("aria-label", "Side pane");
@@ -70,6 +72,31 @@
   box.className = "sidebox";
   side.appendChild(box);
   document.body.appendChild(side);
+  // While a sheet is open the map can't be tapped, or reached or pressed with the keyboard.
+  // The table the sheet was opened from keeps its focus (and so its outline).
+  let held = false;
+  new MutationObserver(() => {
+    const open = !!document.querySelector("body > .veil");
+    if (open === held) return;
+    held = open;
+    side.classList.toggle("held", open);
+    side.querySelectorAll(".map-table").forEach((t) => {
+      if (open) {
+        t.dataset.tab = t.getAttribute("tabindex") || "";
+        t.setAttribute("tabindex", "-1");
+      } else if ("tab" in t.dataset) {
+        if (t.dataset.tab) t.setAttribute("tabindex", t.dataset.tab);
+        else t.removeAttribute("tabindex");
+        delete t.dataset.tab;
+      }
+    });
+  }).observe(document.body, { childList: true });
+  side.addEventListener("keydown", (e) => {
+    if (held && e.key !== "Tab" && e.key !== "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   let last = null; // the last thing drawn, redrawn when the window changes size
   let lastHolder = null; // the column's map holder it was drawn for
   let seq = 0;
