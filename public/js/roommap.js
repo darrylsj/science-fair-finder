@@ -24,15 +24,16 @@ const RoomMap = (() => {
 
   // The room turned a quarter turn: a spot (x, y) moves to (room height - y, x).
   function geometry(layout) {
+    const flat = RoomMap.flat; // wide screens (widepane.js) may draw the room as it really stands
     const H0 = layout.height;
-    const turn = (x, y) => [(H0 - y) * U, x * U];
-    const W = layout.height * U;
-    const H = layout.width * U;
+    const turn = flat ? (x, y) => [x * U, y * U] : (x, y) => [(H0 - y) * U, x * U];
+    const W = (flat ? layout.width : layout.height) * U;
+    const H = (flat ? layout.height : layout.width) * U;
     const tables = {};
     for (const t of layout.tables) {
       const [cx, cy] = turn(t.x, t.y);
-      const w = Math.max(t.h, 8.5) * U; // turned: the table's long side runs across
-      const h = Math.max(t.w, 5) * U;
+      const w = flat ? Math.max(t.w, 5) * U : Math.max(t.h, 8.5) * U; // turned: the table's long side runs across
+      const h = flat ? Math.max(t.h, 8.5) * U : Math.max(t.w, 5) * U;
       tables[t.id] = { id: t.id, cx, cy, w, h, x: cx - w / 2, y: cy - h / 2, color: t.color, section: t.section, capacity: t.capacity };
     }
     const labels = (layout.labels || []).map((l) => {
@@ -49,7 +50,7 @@ const RoomMap = (() => {
     for (const l of geo.labels) {
       const entrance = /entrance/i.test(l.text);
       root.appendChild(node("text", {
-        x: l.x, y: l.y, transform: `rotate(90 ${l.x} ${l.y})`, "text-anchor": entrance ? "start" : "middle",
+        x: l.x, y: l.y, ...(RoomMap.flat ? {} : { transform: `rotate(90 ${l.x} ${l.y})` }), "text-anchor": entrance ? "start" : "middle",
         "font-size": entrance ? 12 : 11, "font-weight": entrance ? 700 : 600, fill: entrance ? "#b42318" : "#5c6370",
       }, l.text));
     }
@@ -301,5 +302,6 @@ const RoomMap = (() => {
     return { geo, pan };
   }
 
-  return { open, find, geometry };
+  const api = { open, find, geometry, flat: false };
+  return api;
 })();
