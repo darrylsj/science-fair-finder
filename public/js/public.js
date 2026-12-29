@@ -117,6 +117,23 @@
     }
   }
 
+  // A foldable opened or closed, or a phone turned: redraw the found screen so its map fits.
+  // (The home screen's map and search box resize by themselves.)
+  let lastSize = innerWidth + "x" + innerHeight;
+  let sizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      const size = innerWidth + "x" + innerHeight;
+      if (size === lastSize) return;
+      lastSize = size;
+      if (picked) {
+        lastKey = "";
+        render();
+      }
+    }, 250);
+  });
+
   SFF.live(load, () => {});
   load();
 })();

@@ -300,6 +300,23 @@
     if (view.name === "list") window.scrollTo(0, y);
   }
 
+  // A foldable opened or closed, or a phone turned: redraw the card so its map fits the new
+  // size. Same card, same marks; the search screen is left alone so typing is never lost.
+  let lastSize = innerWidth + "x" + innerHeight;
+  let sizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      const size = innerWidth + "x" + innerHeight;
+      if (size === lastSize) return;
+      lastSize = size;
+      if (view.name === "card" || view.name === "found") {
+        lastKey = "";
+        liveRender();
+      }
+    }, 250);
+  });
+
   function start() {
     SFF.live(load, () => {});
     load();
