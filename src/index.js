@@ -130,6 +130,42 @@ export class FairRoom extends DurableObject {
         PRIMARY KEY (student_id, device)
       );
     `);
+    // Added Dec 2026: the judge's name with each mark. Marks saved before this have no name
+    // (judge_name is empty) and still count as judged.
+    try {
+      this.sql.exec("ALTER TABLE judged ADD COLUMN judge_name TEXT NOT NULL DEFAULT ''");
+    } catch {
+      // column already exists
+    }
+    // Added Dec 2026: the "to find" list. A scholar lands here when someone walking the tables
+    // unchecks them ("walk"), or a judge taps "Not at table?" ("judge"). Rows are never removed:
+    // when the scholar turns up (moved to a table, marked absent, judged, or the flag is taken
+    // back) the row gets found_at, found_by and how. Only rows without found_at are "to find".
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS tofind (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        by_name TEXT NOT NULL DEFAULT '',
+        device TEXT NOT NULL DEFAULT '',
+        table_id TEXT,
+        at INTEGER NOT NULL,
+        found_at INTEGER,
+        found_by TEXT NOT NULL DEFAULT '',
+        found_how TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS tofind_open ON tofind (student_id, found_at);
+    `);
+    // Added Dec 2026: tables already walked (someone checked who is really there).
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS walked (
+        event TEXT NOT NULL,
+        table_id TEXT NOT NULL,
+        by_name TEXT NOT NULL DEFAULT '',
+        at INTEGER NOT NULL,
+        PRIMARY KEY (event, table_id)
+      );
+    `);
     this.failedLogins = new Map(); // visitor address -> times of recent wrong codes
     // Lets phones keep their live connection open without waking the database.
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -172,7 +208,19 @@ export class FairRoom extends DurableObject {
   listStudents(event, role, device) {
     const rows = this.fullRoster(event, role, device);
     if (role === "admin") return rows;
-    for (const row of rows) row.name = shortName(row.name);
+    for (const row of rows) {
+      row.name = shortName(row.name);
+      if (role === "judge") {
+        // Judges see who marked an entry (judge names shortened like scholars'), and only
+        // their OWN "not at table" flag. The walk's to-find list is for the desk.
+        row.judgedBy = row.judgedBy ? shortName(row.judgedBy) : "";
+        row.notAtTable = row.findReason === "judge" && row.findDevice === device ? 1 : 0;
+        delete row.findReason;
+        delete row.findBy;
+        delete row.findDevice;
+        delete row.findTable;
+      }
+    }
     // Sorted again, because the short names can order differently from the full ones.
     return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   }
@@ -193,12 +241,41 @@ export class FairRoom extends DurableObject {
         `SELECT s.id, s.project_no AS number, s.name, s.grade, s.category, s.title, s.section, s.bracket,
                 s.status, s.table_id AS "table", s.checked_in_at AS checkedInAt, s.checked_in_by AS "by",
                 (SELECT COUNT(*) FROM judged j WHERE j.student_id = s.id) AS judged,
-                EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.device = ?) AS mine
-         FROM students s WHERE s.event = ? ORDER BY s.name COLLATE NOCASE`,
+                EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.device = ?) AS mine,
+                (SELECT j.judge_name FROM judged j WHERE j.student_id = s.id ORDER BY (j.device = ?) DESC, j.at LIMIT 1) AS judgedBy,
+                f.reason AS findReason, f.by_name AS findBy, f.device AS findDevice, f.table_id AS findTable
+         FROM students s
+         LEFT JOIN tofind f ON f.id = (SELECT MAX(id) FROM tofind WHERE student_id = s.id AND found_at IS NULL)
+         WHERE s.event = ? ORDER BY s.name COLLATE NOCASE`,
+        device,
         device,
         event
       )
       .toArray();
+  }
+
+  // Close every open to-find entry for a scholar: they turned up. Kept as history.
+  markFound(studentId, by, how) {
+    this.sql.exec(
+      "UPDATE tofind SET found_at = ?, found_by = ?, found_how = ? WHERE student_id = ? AND found_at IS NULL",
+      Date.now(), by || "", how, studentId
+    );
+  }
+
+  // Put a scholar on the to-find list, unless they are already on it for the same reason.
+  addToFind(studentId, reason, by, device, table) {
+    const open = this.sql.exec("SELECT id FROM tofind WHERE student_id = ? AND reason = ? AND found_at IS NULL", studentId, reason).toArray();
+    if (open.length) return;
+    this.sql.exec(
+      "INSERT INTO tofind (student_id, reason, by_name, device, table_id, at) VALUES (?, ?, ?, ?, ?, ?)",
+      studentId, reason, by || "", device || "", table, Date.now()
+    );
+  }
+
+  // The name of the judge a phone says it is, checked against the judge list.
+  judgeName(event, id) {
+    const row = this.sql.exec("SELECT name FROM judges WHERE id = ? AND event = ?", Number(id) || 0, event).toArray()[0];
+    return row ? row.name : "";
   }
 
   // Forget "judged" marks that point at scholars who are no longer on any roster.
@@ -353,8 +430,16 @@ export class FairRoom extends DurableObject {
 
     // The judge list, so a judge can pick their own name and land in their bracket.
     if (action === "judges" && method === "GET") {
-      const judges = this.sql.exec("SELECT name, bracket FROM judges WHERE event = ? ORDER BY name COLLATE NOCASE", event).toArray();
+      const judges = this.sql.exec("SELECT id, name, bracket FROM judges WHERE event = ? ORDER BY name COLLATE NOCASE", event).toArray();
+      if (role !== "admin") for (const judge of judges) judge.name = shortName(judge.name);
       return json({ judges });
+    }
+
+    // Tables already walked (desk only).
+    if (action === "walked" && method === "GET") {
+      if (role !== "admin") return json({ error: "This needs the admin code." }, 403);
+      const walked = this.sql.exec('SELECT table_id AS "table", by_name AS "by", at FROM walked WHERE event = ?', event).toArray();
+      return json({ walked });
     }
 
     // A judge marks an entry as judged (done: true) or takes the mark back (done: false).
@@ -363,8 +448,34 @@ export class FairRoom extends DurableObject {
       const id = Number(body.id);
       const existing = this.sql.exec("SELECT id FROM students WHERE id = ? AND event = ?", id, event).toArray();
       if (existing.length === 0) return json({ error: "Scholar not found." }, 404);
-      if (body.done) this.sql.exec("INSERT OR IGNORE INTO judged (student_id, device, at) VALUES (?, ?, ?)", id, device, Date.now());
-      else this.sql.exec("DELETE FROM judged WHERE student_id = ? AND device = ?", id, device);
+      if (body.done) {
+        const judge = this.judgeName(event, body.judge);
+        this.sql.exec(
+          `INSERT INTO judged (student_id, device, at, judge_name) VALUES (?, ?, ?, ?)
+           ON CONFLICT (student_id, device) DO UPDATE SET judge_name = excluded.judge_name`,
+          id, device, Date.now(), judge
+        );
+        this.markFound(id, judge, "judged");
+      } else this.sql.exec("DELETE FROM judged WHERE student_id = ? AND device = ?", id, device);
+      this.broadcast(event);
+      return json({ ok: true });
+    }
+
+    // A judge could not find the scholar at their table (on: true), or takes that back (on: false).
+    // It puts the scholar on the desk's to-find list with the judge's name.
+    if (action === "notat" && method === "POST") {
+      if (!device) return json({ error: "Missing device id." }, 400);
+      const id = Number(body.id);
+      const found = this.sql.exec("SELECT table_id FROM students WHERE id = ? AND event = ?", id, event).toArray();
+      if (found.length === 0) return json({ error: "Scholar not found." }, 404);
+      const judge = this.judgeName(event, body.judge);
+      if (body.on) this.addToFind(id, "judge", judge, device, found[0].table_id);
+      else {
+        this.sql.exec(
+          "UPDATE tofind SET found_at = ?, found_by = ?, found_how = 'taken back' WHERE student_id = ? AND reason = 'judge' AND device = ? AND found_at IS NULL",
+          Date.now(), judge, id, device
+        );
+      }
       this.broadcast(event);
       return json({ ok: true });
     }
@@ -405,6 +516,8 @@ export class FairRoom extends DurableObject {
         status === "here" ? clean(body.by, 30) || null : null,
         id
       );
+      if ("table" in body && table) this.markFound(id, clean(body.by, 30), "moved to table " + table);
+      else if (status === "absent") this.markFound(id, clean(body.by, 30), "marked absent");
       this.broadcast(event);
       return json({ ok: true });
     }
@@ -430,6 +543,27 @@ export class FairRoom extends DurableObject {
       }
       this.broadcast(event);
       return json({ ok: true, added, skipped });
+    }
+
+    // Someone walking the tables saves one table: everyone listed there is here, except
+    // the ids in "missing", who go on the to-find list.
+    if (action === "walk" && method === "POST") {
+      const table = clean(body.table, 12);
+      if (!table) return json({ error: "Missing table." }, 400);
+      const missing = new Set((Array.isArray(body.missing) ? body.missing : []).map(Number));
+      const by = clean(body.by, 30);
+      const atTable = this.sql.exec("SELECT id FROM students WHERE event = ? AND table_id = ?", event, table).toArray();
+      for (const { id } of atTable) {
+        if (missing.has(id)) this.addToFind(id, "walk", by, device, table);
+        else this.markFound(id, by, "seen on the walk");
+      }
+      this.sql.exec(
+        `INSERT INTO walked (event, table_id, by_name, at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (event, table_id) DO UPDATE SET by_name = excluded.by_name, at = excluded.at`,
+        event, table, by, Date.now()
+      );
+      this.broadcast(event);
+      return json({ ok: true });
     }
 
     // Make (or remake) the seating plan.
