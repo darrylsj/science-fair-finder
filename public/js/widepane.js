@@ -55,7 +55,7 @@
   // Laptop: the pane on the right.
   const side = document.createElement("aside");
   side.className = "side";
-  side.setAttribute("aria-label", "Map of the gym");
+  side.setAttribute("aria-label", "Side pane");
   const box = document.createElement("div");
   box.className = "sidebox";
   side.appendChild(box);
