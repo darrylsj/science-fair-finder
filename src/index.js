@@ -255,11 +255,16 @@ export class FairRoom extends DurableObject {
   }
 
   // Close every open to-find entry for a scholar: they turned up. Kept as history.
+  // Returns the time it set, or 0 if nothing was open, so an Undo can re-open exactly these.
   markFound(studentId, by, how) {
+    const open = this.sql.exec("SELECT COUNT(*) AS n FROM tofind WHERE student_id = ? AND found_at IS NULL", studentId).one().n;
+    if (!open) return 0;
+    const at = Date.now();
     this.sql.exec(
       "UPDATE tofind SET found_at = ?, found_by = ?, found_how = ? WHERE student_id = ? AND found_at IS NULL",
-      Date.now(), by || "", how, studentId
+      at, by || "", how, studentId
     );
+    return at;
   }
 
   // Put a scholar on the to-find list, unless they are already on it for the same reason.
@@ -519,18 +524,18 @@ export class FairRoom extends DurableObject {
         status === "here" ? clean(body.by, 30) || null : null,
         id
       );
-      if (body.reopen) {
-        // Undo of a move: the to-find entries that move closed are open again.
+      let closed = 0;
+      if (Number(body.reopen) > 0) {
+        // Undo of a move: re-open exactly the to-find entries that move closed (it told us when).
         this.sql.exec(
           `UPDATE tofind SET found_at = NULL, found_by = '', found_how = ''
-           WHERE student_id = ? AND found_how LIKE 'moved to table %'
-             AND found_at = (SELECT MAX(found_at) FROM tofind WHERE student_id = ?)`,
-          id, id
+           WHERE student_id = ? AND found_at = ? AND found_how LIKE 'moved to table %'`,
+          id, Number(body.reopen)
         );
-      } else if ("table" in body && table) this.markFound(id, clean(body.by, 30), "moved to table " + table);
-      else if (status === "absent") this.markFound(id, clean(body.by, 30), "marked absent");
+      } else if ("table" in body && table) closed = this.markFound(id, clean(body.by, 30), "moved to table " + table);
+      else if (status === "absent") closed = this.markFound(id, clean(body.by, 30), "marked absent");
       this.broadcast(event);
-      return json({ ok: true });
+      return json({ ok: true, closed });
     }
 
     // Upload the judge list (the Judgify judge export). rows: [{ name, group }].
@@ -564,7 +569,6 @@ export class FairRoom extends DurableObject {
       const missing = new Set((Array.isArray(body.missing) ? body.missing : []).map(Number));
       const by = clean(body.by, 30);
       const atTable = this.sql.exec("SELECT id FROM students WHERE event = ? AND table_id = ?", event, table).toArray();
-      if (atTable.length === 0 && missing.size === 0) return json({ error: "No scholars are at that table." }, 400);
       for (const { id } of atTable) {
         if (missing.has(id)) this.addToFind(id, "walk", by, device, table);
         else this.markFound(id, by, "seen on the walk");

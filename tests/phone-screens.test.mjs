@@ -116,13 +116,27 @@ test("undo of a move puts the scholar back on the to-find list", async () => {
   const s = bracket[2];
   await call("walk", { code: ADMIN, body: { table: s.table, missing: [s.id] } });
   const other = layoutFullTable(await roster(ADMIN), s.table);
-  await call("update", { code: ADMIN, body: { id: s.id, table: other, status: "here" } });
+  const moved = (await call("update", { code: ADMIN, body: { id: s.id, table: other, status: "here" } })).data;
+  assert.ok(moved.closed > 0, "the move says when it closed the entry");
   assert.equal(byNumber(await roster(ADMIN), s.number).findReason, null);
-  await call("update", { code: ADMIN, body: { id: s.id, table: s.table, status: s.status, reopen: true } });
+  await call("update", { code: ADMIN, body: { id: s.id, table: s.table, status: s.status, reopen: moved.closed } });
   const back = byNumber(await roster(ADMIN), s.number);
   assert.equal(back.table, s.table);
   assert.equal(back.findReason, "walk");
   await call("walk", { code: ADMIN, body: { table: s.table, missing: [] } });
+  // A later move that closed nothing: its Undo must not bring back the old entry.
+  const later = (await call("update", { code: ADMIN, body: { id: s.id, table: other, status: "here" } })).data;
+  assert.equal(later.closed, 0);
+  await call("update", { code: ADMIN, body: { id: s.id, table: s.table, status: s.status, reopen: later.closed } });
+  assert.equal(byNumber(await roster(ADMIN), s.number).findReason, null, "no stale entry re-opened");
+});
+
+test("walking an empty table saves and moves on", async () => {
+  const used = new Set((await roster(ADMIN)).map((x) => x.table));
+  const empty = ["1", "2", "3", "40", "41", "45", "46", "34", "37"].find((t) => !used.has(t)) || "999";
+  const result = await call("walk", { code: ADMIN, body: { table: empty, missing: [] } });
+  assert.equal(result.status, 200);
+  assert.ok((await call("walked", { code: ADMIN })).data.walked.some((w) => w.table === empty));
 });
 
 test("walking the tables: missing goes on the list, a move takes them off, walked tables are kept", async () => {

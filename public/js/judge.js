@@ -67,7 +67,7 @@
       me = again ? { id: again.id, name: again.name, bracket: again.bracket } : me;
       saveMe();
     }
-    render();
+    liveRender();
   }
 
   const mine = () => students.filter((s) => me && s.bracket === me.bracket);
@@ -262,17 +262,21 @@
     touching = false;
     if (waiting) {
       waiting = false;
-      setTimeout(render, 350); // after the card has settled
+      setTimeout(liveRender, 350); // after the card has settled
     }
   };
   document.addEventListener("pointerup", lift);
   document.addEventListener("pointercancel", lift);
 
-  function render() {
+  function liveRender() {
     if (touching && view.name === "card") {
       waiting = true;
       return;
     }
+    render();
+  }
+
+  function render() {
     if (!me) view = { name: "pick" };
     // A live refresh only redraws when something this screen shows has changed,
     // so a judge mid-swipe or mid-scroll is never moved.

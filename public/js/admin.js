@@ -55,8 +55,7 @@
   }
   async function send(action, body) {
     try {
-      await SFF.api(`/events/${eventId}/${action}`, { method: "POST", body });
-      return true;
+      return (await SFF.api(`/events/${eventId}/${action}`, { method: "POST", body })) || { ok: true };
     } catch (error) {
       UI.toast(h("div.g", h("b", "Not saved"), h("i", error.message)));
       return false;
@@ -137,10 +136,11 @@
     const doIt = async () => {
       const before = { table: s.table, status: s.status };
       const body = { id: s.id, table, ...(thenHere ? { status: "here" } : {}) };
-      if (!(await send("update", body))) return;
+      const done = await send("update", body);
+      if (!done) return;
       if (walk && walk.table === table) walk.moved.add(s.id);
       go(back || { name: "tab" });
-      UI.toast([tile(table), h("div.g", h("b", s.name), h("i", `Moved to table ${table}`))], () => send("update", { id: s.id, ...before, reopen: true }));
+      UI.toast([tile(table), h("div.g", h("b", s.name), h("i", `Moved to table ${table}`))], () => send("update", { id: s.id, ...before, reopen: done.closed || 0 }));
     };
     const n = seated(table);
     if (n >= (capacity[table] || 4)) {
@@ -220,10 +220,11 @@
     };
     const move = async (s) => {
       const before = { table: s.table, status: s.status };
-      if (!(await send("update", { id: s.id, table: walk.table, status: "here" }))) return;
+      const done = await send("update", { id: s.id, table: walk.table, status: "here" });
+      if (!done) return;
       walk.moved.add(s.id);
       go({ name: "walk" });
-      UI.toast([tile(walk.table), h("div.g", h("b", s.name), h("i", `Moved to table ${walk.table}`))], () => send("update", { id: s.id, ...before, reopen: true }));
+      UI.toast([tile(walk.table), h("div.g", h("b", s.name), h("i", `Moved to table ${walk.table}`))], () => send("update", { id: s.id, ...before, reopen: done.closed || 0 }));
     };
     input.addEventListener("input", fill);
     setTimeout(() => input.focus(), 0);
@@ -291,6 +292,8 @@
     render();
     window.scrollTo(0, 0);
   }
+  // After someone leaves a search box, catch up on anything that changed while they typed.
+  document.addEventListener("focusout", () => setTimeout(render, 0));
   function render() {
     // Keep the search box and the walk steady while live updates arrive.
     const key = JSON.stringify([view, tab, grades, judgingBy, walk && [walk.table, [...walk.missing], [...walk.moved]], students.map((s) => [s.id, s.table, s.status, s.judged, s.findReason, s.judgedBy]), walked.length, judges.length]);
