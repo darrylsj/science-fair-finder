@@ -17,7 +17,7 @@
   let grades = "";
   let query = "";
   let judgingBy = "Project";
-  let walk = null; // { table, missing: Set, moved: Set }
+  let walk = null; // { table, missing: Set, start: Set (missing when the table opened), moved: Set }
 
   // ---------- signing in ----------
   function gate(message) {
@@ -73,7 +73,7 @@
   function tabbar() {
     const n = toFind().length;
     return h("nav.tb", [["i-c", "Check-in"], ["i-t", "Tables"], ["i-b", "Judging"]].map(([ic, name]) =>
-      h("button" + (tab === name ? ".on" : ""), { type: "button", onclick: () => { tab = name; go({ name: "tab" }); }, "aria-current": tab === name ? "page" : null },
+      h("button" + (tab === name ? ".on" : ""), { type: "button", onclick: async () => { await leaveWalk(); tab = name; go({ name: "tab" }); }, "aria-current": tab === name ? "page" : null },
         icon(ic, "lg"), name, name === "Tables" && n ? h("span.bdg", { "aria-label": `${n} to find` }, String(n)) : null)));
   }
 
@@ -166,8 +166,25 @@
       h("div.mid", holder),
       h("p.note", "Tap a table to check who is there."));
   }
-  function startWalk(table) {
-    walk = { table, missing: new Set(atTable(table).filter((s) => s.findReason === "walk").map((s) => s.id)), moved: new Set() };
+  // Leaving a table without Save (Previous, a swipe, the map button, a tab) still keeps its
+  // unchecks: they go on the to-find list, but the table does not count as checked.
+  async function keepUnchecks() {
+    if (!walk) return;
+    const same = walk.missing.size === walk.start.size && [...walk.missing].every((id) => walk.start.has(id));
+    if (same) return;
+    if (await send("walk", { table: walk.table, missing: [...walk.missing], keep: true })) {
+      walk.start = new Set(walk.missing);
+      await load(); // so coming back to this table shows the unchecks again
+    }
+  }
+  async function leaveWalk() {
+    await keepUnchecks();
+    walk = null;
+  }
+  async function startWalk(table) {
+    await keepUnchecks();
+    const missing = atTable(table).filter((s) => s.findReason === "walk").map((s) => s.id);
+    walk = { table, missing: new Set(missing), start: new Set(missing), moved: new Set() };
     go({ name: "walk" });
   }
   function walkScreen() {
@@ -176,13 +193,17 @@
     const changed = walk.missing.size > 0;
     const next = async () => {
       if (!(await send("walk", { table: walk.table, missing: [...walk.missing] }))) return;
+      walk.start = new Set(walk.missing); // saved: nothing left to keep
       const after = tables[i + 1];
       if (after) startWalk(after.id);
-      else go({ name: "tab" });
+      else {
+        walk = null;
+        go({ name: "tab" });
+      }
     };
     const screen = h("div.screen",
       h("div.top", h("button.rd", { type: "button", "aria-label": "Previous table", disabled: i <= 0, onclick: () => startWalk(tables[i - 1].id) }, icon("i-l")),
-        h("b", `${i + 1} of ${tables.length}`), h("button.rd", { type: "button", "aria-label": "Back to the map", onclick: () => { walk = null; go({ name: "tab" }); } }, icon("i-m"))),
+        h("b", `${i + 1} of ${tables.length}`), h("button.rd", { type: "button", "aria-label": "Back to the map", onclick: async () => { await leaveWalk(); go({ name: "tab" }); } }, icon("i-m"))),
       h("div.hero", tile(walk.table, true), h("div", h("h2", "Who\u2019s here?"), h("p", "Tap anyone who isn\u2019t"))),
       h("div.cd",
         people.map((s) => {

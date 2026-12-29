@@ -54,9 +54,12 @@ h1 { font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1
 
 /* list cards and rows */
 .cd { background: #fff; border-radius: 26px; margin: 0 14px 14px; box-shadow: 0 1px 3px #14213d14; flex: none; overflow: hidden; }
-.rw { display: flex; align-items: center; gap: 14px; padding: 11px 16px; min-height: 82px; position: relative; width: 100%; }
+.rw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 11px 16px; min-height: 82px; position: relative; width: 100%; }
 .rw + .rw:before { content: ""; position: absolute; top: 0; left: 92px; right: 0; height: 1px; background: #e2e5ea; }
-.rw .g { flex: 1; min-width: 0; }
+/* The text never gets narrower than its longest word or number, so it can't run under a
+   button. If even that doesn't fit, the button moves to its own line instead. */
+.rw .g { flex: 1 1 0; min-width: min-content; }
+.rw > .g + * { margin-left: auto; } /* stays at the right if it moves to its own line */
 .rw b { font-size: 22px; display: block; line-height: 1.15; }
 .rw b.ti { font-size: 20px; }
 .rw.sl { min-height: 68px; }
@@ -74,9 +77,9 @@ h1 { font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1
 .tl.none { background: #eceef2; color: #434b5a; }
 
 /* project number: the digits are what judges match */
-.nu { display: block; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.nu { display: flex; flex-wrap: wrap; align-items: baseline; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
 .nu small { font-size: 18px; font-weight: 700; margin-right: 6px; letter-spacing: 0; }
-.nu.xl { font-size: 67px; letter-spacing: -.04em; }
+.nu.xl { display: block; font-size: 67px; letter-spacing: -.04em; }
 .nu.xl small { display: block; font-size: 24px; letter-spacing: 0; }
 .ad .nu small { font-size: 17px; margin-right: 5px; }
 .ad .rw b { font-size: 21px; }
