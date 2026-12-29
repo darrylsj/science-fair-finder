@@ -307,9 +307,11 @@
   window.addEventListener("resize", () => {
     clearTimeout(sizeTimer);
     sizeTimer = setTimeout(() => {
-      const size = innerWidth + "x" + innerHeight;
-      if (size === lastSize) return;
-      lastSize = size;
+      // Only a real change: the width, or the height by a lot (a phone's address bar
+      // sliding away also fires "resize", and must not reset the map).
+      const [w, h] = lastSize.split("x").map(Number);
+      if (innerWidth === w && Math.abs(innerHeight - h) < 150) return;
+      lastSize = innerWidth + "x" + innerHeight;
       if (view.name === "card" || view.name === "found") {
         lastKey = "";
         liveRender();
