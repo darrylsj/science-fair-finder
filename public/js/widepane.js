@@ -52,7 +52,17 @@
     return;
   }
 
-  // Laptop: the pane on the right.
+  // Laptop: the pane on the right. Only the column scrolls, so a page that goes back to the
+  // top (a new screen) moves the column.
+  const app = document.getElementById("app");
+  const scrollWindow = window.scrollTo.bind(window);
+  window.scrollTo = (x, y) => {
+    const top = typeof x === "object" && x ? x.top : y;
+    if (typeof top === "number") app.scrollTop = top;
+    else scrollWindow(x, y);
+  };
+  // ...and a page keeping its place through a live refresh reads the column's position.
+  Object.defineProperty(window, "scrollY", { configurable: true, get: () => app.scrollTop });
   const side = document.createElement("aside");
   side.className = "side";
   side.setAttribute("aria-label", "Side pane");
@@ -109,7 +119,6 @@
   });
   // A screen with no map of its own: the pane shows the whole room, with the table of the
   // screen's big table tile (a found student, a judge card, a table being walked) picked.
-  const app = document.getElementById("app");
   new MutationObserver(() => {
     const before = seq;
     setTimeout(() => {
