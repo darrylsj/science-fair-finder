@@ -1,7 +1,7 @@
 // The public page: a kid looking for a friend, or a family looking for their kid.
 // Visitors only ever get first name and last initial from the server.
 (async () => {
-  const { h, icon, tile } = UI;
+  const { h, icon, tile, num } = UI;
   const app = document.getElementById("app");
   const eventId = await UI.defaultEvent();
   const layout = await SFF.loadLayout(eventId);
@@ -63,7 +63,9 @@
     const mapHolder = h("div", { style: "width:100%" });
     const screen = h("div.screen",
       h("div.top", h("button.rd", { type: "button", "aria-label": "Back", onclick: () => history.back() }, icon("i-l"))),
-      h("div.hero", tile(s.table, true), h("div", h("h2", s.name), h("p", grade(s), " ", notHere(s)))),
+      // The table number and the project ID get the room; the project name is small, in full.
+      h("div.hero", tile(s.table, true), s.number ? num(s.number, true) : null),
+      h("div.who", h("h2", s.name), h("p", grade(s), " ", notHere(s)), s.title ? h("p.pj", s.title) : null),
       h("div.mid", mapHolder));
     requestAnimationFrame(() => {
       const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 16;

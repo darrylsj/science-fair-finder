@@ -80,7 +80,7 @@
 
   async function post(action, body) {
     try {
-      await SFF.api(`/events/${eventId}/${action}`, { method: "POST", body: { ...body, judge: me && me.id } });
+      await SFF.api(`/events/${eventId}/${action}`, { method: "POST", body: { ...body, judge: me && me.id, bracket: me && me.bracket } });
     } catch (error) {
       UI.toast(h("div.g", h("b", "Not saved"), h("i", error.message)), null, true);
     }
