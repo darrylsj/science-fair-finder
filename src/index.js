@@ -147,9 +147,7 @@ export class FairRoom extends DurableObject {
     } catch {
       // column already exists
     }
-    this.sql.exec(
-      "UPDATE judged SET bracket = COALESCE((SELECT s.bracket FROM students s WHERE s.id = judged.student_id), '') WHERE bracket = ''"
-    );
+    this.stampMarks();
     // Added Dec 2026: the "to find" list. A scholar lands here when someone walking the tables
     // unchecks them ("walk"), or a judge taps "Not at table?" ("judge"). Rows are never removed:
     // when the scholar turns up (moved to a table, marked absent, judged, or the flag is taken
@@ -306,9 +304,21 @@ export class FairRoom extends DurableObject {
     return (row && row.bracket) || clean(body.bracket, 12) || studentBracket || "";
   }
 
+  // Marks with no bracket take the scholar's bracket as it is now: marks saved before marks had
+  // brackets, marks saved by an older version, and marks on a scholar who had no bracket yet
+  // (so a roster merge that adds brackets keeps them counting). Run at start-up and after
+  // every roster change.
+  stampMarks() {
+    this.sql.exec(
+      `UPDATE judged SET bracket = (SELECT s.bracket FROM students s WHERE s.id = judged.student_id)
+       WHERE bracket = '' AND EXISTS (SELECT 1 FROM students s WHERE s.id = judged.student_id AND s.bracket <> '')`
+    );
+  }
+
   // Forget "judged" marks that point at scholars who are no longer on any roster.
   tidyJudged() {
     this.sql.exec("DELETE FROM judged WHERE student_id NOT IN (SELECT id FROM students)");
+    this.stampMarks();
   }
 
   // Tell every open phone "something changed" - they then re-download the list.

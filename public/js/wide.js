@@ -336,6 +336,8 @@
       const others = (s.judged || 0) - (s.mine ? 1 : 0);
       $("#judgedBtn").textContent = s.mine ? "✓ You judged this (undo)" : "Mark as judged";
       $("#judgedBtn").classList.toggle("done", Boolean(s.mine));
+      // A judge's mark counts only in their own bracket, so there is no button for other brackets.
+      $("#judgedBtn").style.display = myBracket() && myBracket() !== s.bracket && !s.mine ? "none" : "";
       $("#judgedInfo").textContent = others > 0 ? `${others} other judge${others === 1 ? " has" : "s have"} judged this entry` : "";
     }
     $("#foundBig").classList.toggle("wait", s.status !== "here" && s.status !== "absent");

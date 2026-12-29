@@ -118,4 +118,30 @@ test("visitors still get no brackets and no marks", async () => {
   const pub = (await roster("", "visitor")).find((x) => x.id === s.id);
   assert.equal(pub.bracket, undefined);
   assert.equal(pub.judged, undefined);
+  assert.equal(pub.mine, undefined);
+  assert.equal(pub.judgedBy, undefined);
+  assert.match(pub.name, /^\S+( \S+)* \S\.$/, "first name and last initial only");
+});
+
+test("marking again in the same bracket keeps the first time and name", async () => {
+  assert.equal((await mark(s.id, "dev-x2", { judge: judgeX2.id })).data.ok, true);
+  const first = await one(s.id);
+  assert.equal(first.judgedBy, "Ben N.");
+  assert.equal((await mark(s.id, "dev-x2", { judge: judgeX1.id })).data.ok, true);
+  assert.equal((await one(s.id)).judgedBy, "Ben N.", "the first name stays");
+  assert.equal(Number((await one(s.id)).judged), 1, "still one mark");
+});
+
+test("a scholar with no bracket, marked, then given a bracket by a roster merge: the mark keeps counting", async () => {
+  const add = await call("import", { code: ADMIN, body: { mode: "add", rows: [{ name: "Zed Notreal", number: "ZZ-0999", grade: "5" }] } });
+  assert.equal(add.data.added, 1);
+  const z = (await roster(ADMIN)).find((x) => x.number === "ZZ-0999");
+  assert.equal(z.bracket, "");
+  assert.equal((await mark(z.id, "dev-old2")).data.ok, true);
+  assert.equal(Number((await one(z.id)).judged), 1);
+  const merged = await call("import", { code: ADMIN, body: { mode: "merge", rows: [{ number: "ZZ-0999", bracket: X }] } });
+  assert.equal(merged.data.updated, 1);
+  const after = await one(z.id);
+  assert.equal(after.bracket, X);
+  assert.equal(Number(after.judged), 1, "the mark took the new bracket");
 });
