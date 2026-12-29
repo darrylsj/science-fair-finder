@@ -46,7 +46,8 @@ test("last names never leave the server for judges or visitors", async () => {
     const { text, data } = await call("students", { code });
     for (const s of data.students) assert.match(s.name, /^\S+( \S+)* [A-Z]\.$/, `${code || "public"} got "${s.name}"`);
     // Nothing in the raw answer - names, titles, who flagged or marked - carries a last name.
-    const names = JSON.stringify(data.students.map((s) => [s.name, s.judgedBy || "", s.findBy || ""]));
+    // The whole answer except the project titles (written by the scholars, fake words in test data).
+    const names = JSON.stringify(data.students.map(({ title, ...rest }) => rest));
     for (const last of lastNames) assert.equal(names.includes(last), false, `${code || "public"} answer includes "${last}"`);
     assert.ok(!/findBy|findReason|findDevice/.test(text), `${code || "public"} gets the desk's to-find details`);
   }
@@ -91,6 +92,37 @@ test("not at table: the judge's flag reaches the desk's to-find list, and a mark
   await call("judged", { code: JUDGE, device: "phone-marcus", body: { id: s.id, done: true } });
   assert.equal(byNumber(await roster(ADMIN), s.number).findReason, null, "a mark by any judge takes them off");
   await call("judged", { code: JUDGE, device: "phone-marcus", body: { id: s.id, done: false } });
+});
+
+test("two judges flag the same scholar: each sees their own flag, and one taking it back leaves the other", async () => {
+  const [priya, marcus] = [judges.find((j) => j.name.startsWith("Priya")), judges.find((j) => j.name.startsWith("Marcus"))];
+  const s = bracket[1];
+  await call("notat", { code: JUDGE, device: "phone-priya", body: { id: s.id, on: true, judge: priya.id } });
+  await call("notat", { code: JUDGE, device: "phone-marcus", body: { id: s.id, on: true, judge: marcus.id } });
+  assert.equal(byNumber(await roster(JUDGE, "phone-marcus"), s.number).notAtTable, 1, "Marcus's flag is kept");
+  await call("notat", { code: JUDGE, device: "phone-priya", body: { id: s.id, on: false, judge: priya.id } });
+  assert.equal(byNumber(await roster(JUDGE, "phone-priya"), s.number).notAtTable, 0);
+  assert.equal(byNumber(await roster(JUDGE, "phone-marcus"), s.number).notAtTable, 1);
+  assert.equal(byNumber(await roster(ADMIN), s.number).findReason, "judge", "still on the desk's list");
+  // A walk that also misses them does not hide the judge's flag.
+  await call("walk", { code: ADMIN, body: { table: s.table, missing: [s.id] } });
+  assert.equal(byNumber(await roster(JUDGE, "phone-marcus"), s.number).notAtTable, 1);
+  assert.equal(byNumber(await roster(ADMIN), s.number).findReason, "judge", "the desk sees the judge's flag first");
+  await call("walk", { code: ADMIN, body: { table: s.table, missing: [] } });
+  assert.equal(byNumber(await roster(ADMIN), s.number).findReason, null, "seen on the walk closes everything");
+});
+
+test("undo of a move puts the scholar back on the to-find list", async () => {
+  const s = bracket[2];
+  await call("walk", { code: ADMIN, body: { table: s.table, missing: [s.id] } });
+  const other = layoutFullTable(await roster(ADMIN), s.table);
+  await call("update", { code: ADMIN, body: { id: s.id, table: other, status: "here" } });
+  assert.equal(byNumber(await roster(ADMIN), s.number).findReason, null);
+  await call("update", { code: ADMIN, body: { id: s.id, table: s.table, status: s.status, reopen: true } });
+  const back = byNumber(await roster(ADMIN), s.number);
+  assert.equal(back.table, s.table);
+  assert.equal(back.findReason, "walk");
+  await call("walk", { code: ADMIN, body: { table: s.table, missing: [] } });
 });
 
 test("walking the tables: missing goes on the list, a move takes them off, walked tables are kept", async () => {

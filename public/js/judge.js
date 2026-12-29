@@ -53,7 +53,8 @@
     try {
       students = (await SFF.api(`/events/${eventId}/students`)).students;
       SFF.saveRoster("judge-" + eventId, students);
-      if (!judges.length) judges = (await SFF.api(`/events/${eventId}/judges`)).judges;
+      // Fetched every time: if the judge list is uploaded again, ids change and we re-match below.
+      judges = (await SFF.api(`/events/${eventId}/judges`)).judges;
     } catch (error) {
       if (error.status === 401) return gate("");
       // No connection: show the last list this phone saw.
@@ -165,7 +166,7 @@
     deck.i = Math.min(deck.i, Math.max(0, ids.length - 1));
     const s = students.find((x) => x.id === ids[deck.i]);
     if (!s) return list();
-    const done = isJudged(s) || Number(s.notAtTable);
+    const done = isJudged(s);
     const track = h("div.trk");
     const nodes = ids.map((id, i) => card(students.find((x) => x.id === id), i === deck.i));
     track.append(...nodes);
@@ -253,7 +254,25 @@
     render(force);
     window.scrollTo(0, 0);
   }
+  // While a finger is on the cards, a live refresh waits until it lifts.
+  let touching = false;
+  let waiting = false;
+  document.addEventListener("pointerdown", (e) => { touching = Boolean(e.target.closest(".deck")); });
+  const lift = () => {
+    touching = false;
+    if (waiting) {
+      waiting = false;
+      setTimeout(render, 350); // after the card has settled
+    }
+  };
+  document.addEventListener("pointerup", lift);
+  document.addEventListener("pointercancel", lift);
+
   function render() {
+    if (touching && view.name === "card") {
+      waiting = true;
+      return;
+    }
     if (!me) view = { name: "pick" };
     // A live refresh only redraws when something this screen shows has changed,
     // so a judge mid-swipe or mid-scroll is never moved.

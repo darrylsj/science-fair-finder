@@ -214,10 +214,8 @@ export class FairRoom extends DurableObject {
         // Judges see who marked an entry (judge names shortened like scholars'), and only
         // their OWN "not at table" flag. The walk's to-find list is for the desk.
         row.judgedBy = row.judgedBy ? shortName(row.judgedBy) : "";
-        row.notAtTable = row.findReason === "judge" && row.findDevice === device ? 1 : 0;
         delete row.findReason;
         delete row.findBy;
-        delete row.findDevice;
         delete row.findTable;
       }
     }
@@ -243,10 +241,12 @@ export class FairRoom extends DurableObject {
                 (SELECT COUNT(*) FROM judged j WHERE j.student_id = s.id) AS judged,
                 EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.device = ?) AS mine,
                 (SELECT j.judge_name FROM judged j WHERE j.student_id = s.id ORDER BY (j.device = ?) DESC, j.at LIMIT 1) AS judgedBy,
-                f.reason AS findReason, f.by_name AS findBy, f.device AS findDevice, f.table_id AS findTable
+                EXISTS (SELECT 1 FROM tofind t WHERE t.student_id = s.id AND t.reason = 'judge' AND t.device = ? AND t.found_at IS NULL) AS notAtTable,
+                f.reason AS findReason, f.by_name AS findBy, f.table_id AS findTable
          FROM students s
-         LEFT JOIN tofind f ON f.id = (SELECT MAX(id) FROM tofind WHERE student_id = s.id AND found_at IS NULL)
+         LEFT JOIN tofind f ON f.id = (SELECT id FROM tofind WHERE student_id = s.id AND found_at IS NULL ORDER BY (reason = 'judge') DESC, id DESC LIMIT 1)
          WHERE s.event = ? ORDER BY s.name COLLATE NOCASE`,
+        device,
         device,
         device,
         event
@@ -264,7 +264,10 @@ export class FairRoom extends DurableObject {
 
   // Put a scholar on the to-find list, unless they are already on it for the same reason.
   addToFind(studentId, reason, by, device, table) {
-    const open = this.sql.exec("SELECT id FROM tofind WHERE student_id = ? AND reason = ? AND found_at IS NULL", studentId, reason).toArray();
+    // One open "walk" entry per scholar; one open "judge" entry per judge phone.
+    const open = reason === "judge"
+      ? this.sql.exec("SELECT id FROM tofind WHERE student_id = ? AND reason = 'judge' AND device = ? AND found_at IS NULL", studentId, device || "").toArray()
+      : this.sql.exec("SELECT id FROM tofind WHERE student_id = ? AND reason = ? AND found_at IS NULL", studentId, reason).toArray();
     if (open.length) return;
     this.sql.exec(
       "INSERT INTO tofind (student_id, reason, by_name, device, table_id, at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -452,7 +455,7 @@ export class FairRoom extends DurableObject {
         const judge = this.judgeName(event, body.judge);
         this.sql.exec(
           `INSERT INTO judged (student_id, device, at, judge_name) VALUES (?, ?, ?, ?)
-           ON CONFLICT (student_id, device) DO UPDATE SET judge_name = excluded.judge_name`,
+           ON CONFLICT (student_id, device) DO UPDATE SET judge_name = excluded.judge_name WHERE judge_name = ''`,
           id, device, Date.now(), judge
         );
         this.markFound(id, judge, "judged");
@@ -516,7 +519,15 @@ export class FairRoom extends DurableObject {
         status === "here" ? clean(body.by, 30) || null : null,
         id
       );
-      if ("table" in body && table) this.markFound(id, clean(body.by, 30), "moved to table " + table);
+      if (body.reopen) {
+        // Undo of a move: the to-find entries that move closed are open again.
+        this.sql.exec(
+          `UPDATE tofind SET found_at = NULL, found_by = '', found_how = ''
+           WHERE student_id = ? AND found_how LIKE 'moved to table %'
+             AND found_at = (SELECT MAX(found_at) FROM tofind WHERE student_id = ?)`,
+          id, id
+        );
+      } else if ("table" in body && table) this.markFound(id, clean(body.by, 30), "moved to table " + table);
       else if (status === "absent") this.markFound(id, clean(body.by, 30), "marked absent");
       this.broadcast(event);
       return json({ ok: true });
@@ -553,6 +564,7 @@ export class FairRoom extends DurableObject {
       const missing = new Set((Array.isArray(body.missing) ? body.missing : []).map(Number));
       const by = clean(body.by, 30);
       const atTable = this.sql.exec("SELECT id FROM students WHERE event = ? AND table_id = ?", event, table).toArray();
+      if (atTable.length === 0 && missing.size === 0) return json({ error: "No scholars are at that table." }, 400);
       for (const { id } of atTable) {
         if (missing.has(id)) this.addToFind(id, "walk", by, device, table);
         else this.markFound(id, by, "seen on the walk");

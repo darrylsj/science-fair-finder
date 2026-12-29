@@ -140,7 +140,7 @@
       if (!(await send("update", body))) return;
       if (walk && walk.table === table) walk.moved.add(s.id);
       go(back || { name: "tab" });
-      UI.toast([tile(table), h("div.g", h("b", s.name), h("i", `Moved to table ${table}`))], () => send("update", { id: s.id, ...before }));
+      UI.toast([tile(table), h("div.g", h("b", s.name), h("i", `Moved to table ${table}`))], () => send("update", { id: s.id, ...before, reopen: true }));
     };
     const n = seated(table);
     if (n >= (capacity[table] || 4)) {
@@ -223,7 +223,7 @@
       if (!(await send("update", { id: s.id, table: walk.table, status: "here" }))) return;
       walk.moved.add(s.id);
       go({ name: "walk" });
-      UI.toast([tile(walk.table), h("div.g", h("b", s.name), h("i", `Moved to table ${walk.table}`))], () => send("update", { id: s.id, ...before }));
+      UI.toast([tile(walk.table), h("div.g", h("b", s.name), h("i", `Moved to table ${walk.table}`))], () => send("update", { id: s.id, ...before, reopen: true }));
     };
     input.addEventListener("input", fill);
     setTimeout(() => input.focus(), 0);
@@ -285,6 +285,7 @@
   // ---------- drawing ----------
   let lastKey = "";
   function go(next) {
+    UI.hideToast(); // a confirmation belongs to the screen it was made on
     view = next;
     lastKey = "";
     render();
@@ -295,8 +296,12 @@
     const key = JSON.stringify([view, tab, grades, judgingBy, walk && [walk.table, [...walk.missing], [...walk.moved]], students.map((s) => [s.id, s.table, s.status, s.judged, s.findReason, s.judgedBy]), walked.length, judges.length]);
     if (key === lastKey) return;
     const typing = document.activeElement && document.activeElement.tagName === "INPUT" && lastKey && (view.name === "other" || (view.name === "tab" && tab === "Check-in"));
+    if (typing) {
+      // Leave the box alone, but refresh the list under it; the rest redraws once they leave the box.
+      document.activeElement.dispatchEvent(new Event("input"));
+      return;
+    }
     lastKey = key;
-    if (typing) return; // the list redraws itself as they type
     const y = window.scrollY;
     app.innerHTML = "";
     app.classList.add("ad");

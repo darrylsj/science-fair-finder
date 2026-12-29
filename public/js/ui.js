@@ -120,6 +120,11 @@ const UI = (() => {
   // The floating confirmation at the bottom; the list underneath stays put.
   let toastNode = null;
   let toastTimer = 0;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (toastNode) toastNode.remove();
+    toastNode = null;
+  }
   function toast(content, undo, low) {
     if (toastNode) toastNode.remove();
     clearTimeout(toastTimer);
@@ -175,5 +180,5 @@ const UI = (() => {
     el.addEventListener("pointercancel", end);
   }
 
-  return { h, icon, tile, num, find, byTable, sheet, toast, useLayout, defaultEvent, swipe, normalize };
+  return { h, icon, tile, num, find, byTable, sheet, toast, hideToast, useLayout, defaultEvent, swipe, normalize };
 })();
