@@ -73,7 +73,7 @@
   function tabbar() {
     const n = toFind().length;
     return h("nav.tb", [["i-c", "Check-in"], ["i-t", "Tables"], ["i-b", "Judging"]].map(([ic, name]) =>
-      h("button" + (tab === name ? ".on" : ""), { type: "button", onclick: async () => { await leaveWalk(); tab = name; go({ name: "tab" }); }, "aria-current": tab === name ? "page" : null },
+      h("button" + (tab === name ? ".on" : ""), { type: "button", onclick: async () => { if (!(await leaveWalk())) return; tab = name; go({ name: "tab" }); }, "aria-current": tab === name ? "page" : null },
         icon(ic, "lg"), name, name === "Tables" && n ? h("span.bdg", { "aria-label": `${n} to find` }, String(n)) : null)));
   }
 
@@ -168,21 +168,24 @@
   }
   // Leaving a table without Save (Previous, a swipe, the map button, a tab) still keeps its
   // unchecks: they go on the to-find list, but the table does not count as checked.
+  // Returns false if they could not be saved: then we stay on this table, with "Not saved" showing.
   async function keepUnchecks() {
-    if (!walk) return;
+    if (!walk) return true;
     const same = walk.missing.size === walk.start.size && [...walk.missing].every((id) => walk.start.has(id));
-    if (same) return;
-    if (await send("walk", { table: walk.table, missing: [...walk.missing], keep: true })) {
-      walk.start = new Set(walk.missing);
-      await load(); // so coming back to this table shows the unchecks again
-    }
+    if (same) return true;
+    const back = [...walk.start].filter((id) => !walk.missing.has(id)); // checked back on
+    if (!(await send("walk", { table: walk.table, missing: [...walk.missing], back, keep: true }))) return false;
+    walk.start = new Set(walk.missing);
+    await load(); // so coming back to this table shows the unchecks again
+    return true;
   }
   async function leaveWalk() {
-    await keepUnchecks();
+    if (!(await keepUnchecks())) return false;
     walk = null;
+    return true;
   }
   async function startWalk(table) {
-    await keepUnchecks();
+    if (!(await keepUnchecks())) return;
     const missing = atTable(table).filter((s) => s.findReason === "walk").map((s) => s.id);
     walk = { table, missing: new Set(missing), start: new Set(missing), moved: new Set() };
     go({ name: "walk" });
@@ -203,7 +206,7 @@
     };
     const screen = h("div.screen",
       h("div.top", h("button.rd", { type: "button", "aria-label": "Previous table", disabled: i <= 0, onclick: () => startWalk(tables[i - 1].id) }, icon("i-l")),
-        h("b", `${i + 1} of ${tables.length}`), h("button.rd", { type: "button", "aria-label": "Back to the map", onclick: async () => { await leaveWalk(); go({ name: "tab" }); } }, icon("i-m"))),
+        h("b", `${i + 1} of ${tables.length}`), h("button.rd", { type: "button", "aria-label": "Back to the map", onclick: async () => { if (await leaveWalk()) go({ name: "tab" }); } }, icon("i-m"))),
       h("div.hero", tile(walk.table, true), h("div", h("h2", "Who\u2019s here?"), h("p", "Tap anyone who isn\u2019t"))),
       h("div.cd",
         people.map((s) => {
