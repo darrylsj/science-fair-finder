@@ -216,6 +216,13 @@
     loadJudges();
   }
 
+  // The bracket this judge judges: their name picked from the judge list, else the bracket
+  // picked in the drop-down. A mark counts only for scholars in that bracket.
+  function myBracket() {
+    const option = $("#judgeName") && $("#judgeName").selectedOptions[0];
+    return (option && option.dataset.bracket) || chosenBracket || "";
+  }
+
   // ---------- the judge list ----------
   // If the desk has uploaded the judge list, a judge picks their own name and the page
   // jumps to the bracket they were assigned. The choice is remembered on this phone.
@@ -476,7 +483,7 @@
     renderFound();
     renderMine();
     try {
-      await SFF.api(`/events/${eventId}/judged`, { method: "POST", body: { id: s.id, done } });
+      await SFF.api(`/events/${eventId}/judged`, { method: "POST", body: { id: s.id, done, bracket: myBracket() } });
     } catch (error) {
       // The save did not go through: put the screen back the way it was, so "You judged this"
       // never stays up for something the server does not have. The message stays until tapped away.

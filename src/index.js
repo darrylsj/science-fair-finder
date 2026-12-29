@@ -137,6 +137,19 @@ export class FairRoom extends DurableObject {
     } catch {
       // column already exists
     }
+    // Added Dec 29 2026: the bracket each mark was made for. A mark counts only for a scholar
+    // in that bracket, so a judge from another bracket (or a scholar who moved bracket) does not
+    // make them "judged" in theirs. Within a bracket, any one judge's mark still counts.
+    // Marks with no bracket yet (saved before this, or while an older version ran) take the
+    // scholar's bracket as it is now. Nothing is removed; the old code just ignores the column.
+    try {
+      this.sql.exec("ALTER TABLE judged ADD COLUMN bracket TEXT NOT NULL DEFAULT ''");
+    } catch {
+      // column already exists
+    }
+    this.sql.exec(
+      "UPDATE judged SET bracket = COALESCE((SELECT s.bracket FROM students s WHERE s.id = judged.student_id), '') WHERE bracket = ''"
+    );
     // Added Dec 2026: the "to find" list. A scholar lands here when someone walking the tables
     // unchecks them ("walk"), or a judge taps "Not at table?" ("judge"). Rows are never removed:
     // when the scholar turns up (moved to a table, marked absent, judged, or the flag is taken
@@ -238,9 +251,9 @@ export class FairRoom extends DurableObject {
       .exec(
         `SELECT s.id, s.project_no AS number, s.name, s.grade, s.category, s.title, s.section, s.bracket,
                 s.status, s.table_id AS "table", s.checked_in_at AS checkedInAt, s.checked_in_by AS "by",
-                (SELECT COUNT(*) FROM judged j WHERE j.student_id = s.id) AS judged,
-                EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.device = ?) AS mine,
-                (SELECT j.judge_name FROM judged j WHERE j.student_id = s.id ORDER BY (j.device = ?) DESC, j.at LIMIT 1) AS judgedBy,
+                (SELECT COUNT(*) FROM judged j WHERE j.student_id = s.id AND j.bracket = s.bracket) AS judged,
+                EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.bracket = s.bracket AND j.device = ?) AS mine,
+                (SELECT j.judge_name FROM judged j WHERE j.student_id = s.id AND j.bracket = s.bracket ORDER BY (j.device = ?) DESC, j.at LIMIT 1) AS judgedBy,
                 EXISTS (SELECT 1 FROM tofind t WHERE t.student_id = s.id AND t.reason = 'judge' AND t.device = ? AND t.found_at IS NULL) AS notAtTable,
                 f.reason AS findReason, f.by_name AS findBy, f.table_id AS findTable
          FROM students s
@@ -284,6 +297,13 @@ export class FairRoom extends DurableObject {
   judgeName(event, id) {
     const row = this.sql.exec("SELECT name FROM judges WHERE id = ? AND event = ?", Number(id) || 0, event).toArray()[0];
     return row ? row.name : "";
+  }
+
+  // The bracket a mark is for: the judge's own bracket from the judge list, else the bracket the
+  // page says it is judging, else (an older page that sends neither) the scholar's bracket now.
+  markBracket(event, body, studentBracket) {
+    const row = this.sql.exec("SELECT bracket FROM judges WHERE id = ? AND event = ?", Number(body.judge) || 0, event).toArray()[0];
+    return (row && row.bracket) || clean(body.bracket, 12) || studentBracket || "";
   }
 
   // Forget "judged" marks that point at scholars who are no longer on any roster.
@@ -454,14 +474,20 @@ export class FairRoom extends DurableObject {
     if (action === "judged" && method === "POST") {
       if (!device) return json({ error: "Missing device id." }, 400);
       const id = Number(body.id);
-      const existing = this.sql.exec("SELECT id FROM students WHERE id = ? AND event = ?", id, event).toArray();
+      const existing = this.sql.exec("SELECT id, bracket FROM students WHERE id = ? AND event = ?", id, event).toArray();
       if (existing.length === 0) return json({ error: "Scholar not found." }, 404);
       if (body.done) {
         const judge = this.judgeName(event, body.judge);
+        const bracket = this.markBracket(event, body, existing[0].bracket);
+        // One mark per scholar per phone. Marking again for another bracket moves the mark there
+        // (with the new time and name); marking again in the same bracket keeps the first one.
         this.sql.exec(
-          `INSERT INTO judged (student_id, device, at, judge_name) VALUES (?, ?, ?, ?)
-           ON CONFLICT (student_id, device) DO UPDATE SET judge_name = excluded.judge_name WHERE judge_name = ''`,
-          id, device, Date.now(), judge
+          `INSERT INTO judged (student_id, device, at, judge_name, bracket) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (student_id, device) DO UPDATE SET
+             judge_name = CASE WHEN judged.bracket <> excluded.bracket OR judged.judge_name = '' THEN excluded.judge_name ELSE judged.judge_name END,
+             at = CASE WHEN judged.bracket <> excluded.bracket THEN excluded.at ELSE judged.at END,
+             bracket = excluded.bracket`,
+          id, device, Date.now(), judge, bracket
         );
         this.markFound(id, judge, "judged");
       } else this.sql.exec("DELETE FROM judged WHERE student_id = ? AND device = ?", id, device);

@@ -97,6 +97,11 @@ button.lk { padding: 6px 2px; white-space: nowrap; }
 
 .hero { display: flex; gap: 18px; align-items: center; padding: 2px 20px 16px; }
 .hero p { font-size: 21px; color: #434b5a; margin-top: 4px; }
+.hero .nu.xl { min-width: 0; overflow-wrap: anywhere; }
+.who { padding: 0 20px 14px; margin-top: -4px; }
+.who h2 { font-size: 27px; letter-spacing: -.02em; }
+.who p { font-size: 19px; color: #434b5a; margin-top: 2px; }
+.who p.pj { font-size: 16px; line-height: 1.35; margin-top: 6px; }
 .mid { display: flex; justify-content: center; flex: 1; align-items: flex-start; min-height: 0; padding: 0 14px 14px; }
 
 /* judge cards */
