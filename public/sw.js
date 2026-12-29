@@ -6,15 +6,27 @@
 //
 // Scholar lists are NOT handled here - the pages save the last list themselves.
 
-const CACHE = "science-fair-finder-v12";
+const CACHE = "science-fair-finder-v13";
 const SHELL = [
   "/",
   "/judge",
   "/admin",
+  "/setup",
   "/css/app.css",
+  "/css/v8.css",
   "/js/common.js",
+  "/js/ui.js",
+  "/js/roommap.js",
+  "/js/public.js",
   "/js/judge.js",
   "/js/admin.js",
+  "/js/setup.js",
+  "/js/fit.js",
+  "/js/wide.js",
+  "/wide/",
+  "/wide/judge",
+  "/wide/admin",
+  "/img/icons.svg",
   "/img/gsp-logo-small.png",
   "/layouts/index.json",
 ];

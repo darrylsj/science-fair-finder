@@ -4,101 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b6e4f">
-<title>Judges - GSP Science Fair Finder</title>
+<meta name="theme-color" content="#f2f3f6">
+<title>Judges - Science Fair Finder</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b6e4f%27/%3E%3Ccircle cx=%2716%27 cy=%2714%27 r=%276%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27/%3E%3Cpath d=%27M16 20v7%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/v8.css">
+<script src="/js/fit.js"></script>
 </head>
 <body data-view="judge">
-<header class="top">
-  <img class="logo" src="/img/gsp-logo-small.png" alt="Greene Scholars Program" width="208" height="142">
-  <h1>Science Fair Finder <small>For judges</small></h1>
-  <select id="event" aria-label="Science fair"></select>
-</header>
-<aside id="demo" class="demo" aria-label="Test mode notice" hidden></aside>
-
-<main>
-  <!-- Shown until the judge enters the access code -->
-  <section id="gate" class="card" hidden>
-    <h2>Enter your judge code</h2>
-    <form id="gateForm" class="field">
-      <input id="code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Code from your judge packet" aria-label="Judge access code">
-      <button class="btn">Go</button>
-    </form>
-    <p id="gateError" class="error"></p>
-    <p class="hint">The code keeps scholar names visible to judges and volunteers only.</p>
-  </section>
-
-  <div id="app" class="cols" hidden>
-   <div class="side">
-    <section class="card">
-      <input id="q" type="search" enterkeyhint="search" placeholder="Name, Entry ID, project or bracket" autocomplete="off" autocapitalize="none" aria-label="Search by scholar name, project number or project title">
-      <div id="whoBar" class="bracketbar" hidden>
-        <label for="judgeName">I am</label>
-        <select id="judgeName"><option value="">Pick your name...</option></select>
-      </div>
-      <div id="bracketBar" class="bracketbar" hidden>
-        <label for="bracket">Judging bracket</label>
-        <select id="bracket"><option value="">Choose...</option></select>
-      </div>
-      <div id="results" class="results" role="group" aria-label="Matching scholars"></div>
-      <p id="noMatch" class="hint" hidden>Nothing matches that. Try just the first name, the Entry ID, or one word from the project title. (Last names are not shown here, so they cannot be searched.)</p>
-      <p id="howTo" class="hint">Type a first name, an Entry ID, or a word from the project title - or pick your bracket to see all of your scholars at once. Scholars are shown by first name and last initial.</p>
-    </section>
-
-    <div class="status"><span id="dot" class="dot"></span><span id="status" role="status">Connecting...</span></div>
-
-    <section id="found" class="card found" aria-live="polite" hidden>
-      <div id="foundBig" class="big"><small>Table</small><strong id="foundTable"></strong></div>
-      <div>
-        <h2 id="foundName"></h2>
-        <div id="foundDots"></div>
-        <p id="foundWhere"></p>
-        <p id="foundTitle"></p>
-        <p id="foundMates" class="hint"></p>
-        <div id="judgeBar" class="judgebar" hidden>
-          <button id="judgedBtn" class="btn small" type="button">Mark as judged</button>
-          <span id="judgedInfo" class="hint" style="margin:0"></span>
-        </div>
-      </div>
-    </section>
-
-    <section id="bracketCard" class="card" hidden>
-      <h2 id="bracketTitle"></h2>
-      <div id="bracketProgress" hidden><div class="progress"><i id="bracketFill"></i></div><p id="bracketCount" class="hint"></p></div>
-      <div id="bracketList" class="results" role="group" aria-label="Scholars in this bracket"></div>
-      <p class="hint">Tap a scholar to see their table. <a href="#" id="bracketAll">Show the whole bracket on the map</a></p>
-    </section>
-
-    <section id="mineCard" class="card after" hidden>
-      <h2>My scholars</h2>
-      <div id="mine" class="mine"></div>
-      <p class="hint">Everyone you look up is kept here on this phone. A green dot means you have judged them.</p>
-    </section>
-
-    <p class="hint after viewlinks"><a href="#" id="signout">Use a different code</a> &middot; <a href="/">Public view</a> &middot; <a href="/admin.html">Check-in desk</a></p>
-   </div>
-
-   <div class="mapcol">
-    <section class="card" id="mapCard">
-      <div class="mapbar">
-        <h2 id="mapTitle">Map</h2>
-        <div class="zoomer">
-          <button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button>
-          <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
-          <button id="zoomAll" class="wide" type="button" disabled>Whole room</button>
-        </div>
-      </div>
-      <div id="map" class="mapwrap"></div>
-      <div id="legend" class="legend"></div>
-      <p id="turnNote" class="hint" hidden>The room is turned sideways so the tables are bigger on your phone. Turn the phone sideways to match the printed map.</p>
-      <p id="tableInfo" class="hint">Tap the map to zoom in, then tap a table to see who is there. Pinch works too.</p>
-    </section>
-   </div>
-  </div>
-</main>
-
+<main id="app" class="app"></main>
 <script src="/js/common.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/roommap.js"></script>
 <script src="/js/judge.js"></script>
 </body>
 </html>

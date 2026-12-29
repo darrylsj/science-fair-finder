@@ -6,9 +6,12 @@ There are three views:
 
 | View | Address | Who | Password |
 |---|---|---|---|
-| **Public** | `/` | Families and visitors: search a scholar by name, project number or project, see the table on the map | none |
-| **Judge** | `/judge.html` | Judges: the same search, plus a **Mark as judged** button. Each judge who marks an entry adds a dot under it, so judges and the desk can see which entries have been judged | judge code (built into the judge QR poster) |
-| **Check-in desk** | `/admin.html` | Check-in volunteers (one desk per grade pair): tap **Arrived** as each scholar checks in, mark no-shows absent; upload the roster and brackets; make the seating plan; print posters and lists | desk password |
+| **Public** | `/` | Families and visitors: search by first name or a word from the project, see the table on the map (first name and last initial only) | none |
+| **Judge** | `/judge.html` | Judges pick their name once and get their bracket as cards: swipe between scholars, **Mark as judged**, or **Not at table?**. One judge's mark is enough for the whole bracket, and the judge's name is saved with it | judge code (built into the judge QR poster) |
+| **Admin** | `/admin.html` | Three tabs. **Check-in**: tap **Arrived** as each scholar checks in, move or mark absent. **Tables**: walk the room, check who is really at each table, fix moves on the spot; the red "to find" list collects anyone missed on the walk or flagged by a judge. **Judging**: what is left, by project, bracket and judge | desk password |
+| **Setup and printing** | `/setup.html` | The previous desk page: upload the roster and brackets, make the seating plan, print posters and lists. Linked from the bottom of Check-in | desk password |
+
+The public, judge and admin pages are made for a phone held upright; on a bigger screen they show the same column, centred.
 
 Every phone updates within a second or two of a check-in.
 
@@ -124,3 +127,15 @@ Then open <http://localhost:8787>.
 
 `npm test` runs the checks in `tests/` against a local copy of the app. Start the app first with
 `npx wrangler dev --port 8787` (leave the access codes unset so the test codes work).
+
+## Upgrading and rolling back the phone screens (Dec 2026)
+
+The database changes only add things. Nothing existing is changed or removed:
+
+- `judged` gets a `judge_name` column. Marks saved before this have an empty name and still count as judged.
+- New table `tofind`: who is on the "to find" list. Entries are never removed; when the scholar turns up the entry gets `found_at`, `found_by` and `found_how`.
+- New table `walked`: which tables someone has walked, by whom and when.
+
+Tested by filling a database with the previous version (fake roster, arrivals, a moved scholar, marks from two phones), then starting this version on a copy: every scholar, table, arrival and mark came through unchanged.
+
+To roll back, deploy the previous commit. The older code ignores the new column and the two new tables, so arrivals, tables and marks keep working; only the judge names, the to-find list and the walked tables stop showing (they stay stored, and come back if this version is deployed again).

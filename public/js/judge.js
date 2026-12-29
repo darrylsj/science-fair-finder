@@ -1,531 +1,336 @@
-// The finder page. It runs in two views, chosen by <body data-view="...">:
-//   public - no password; anyone can look up a scholar's table
-//   judge  - needs the judge code; adds the "judged" dots and the Mark as judged button
-
+// The judge page: who is next, and which table are they at?
+// A judge picks their name once; the list is their bracket. One mark by any judge is enough.
 (async () => {
-  const { $ } = SFF;
-  let eventId = await SFF.loadEvents($("#event"));
-  let layout = null;
-  let map = null;
-  let students = [];
-  let selectedId = null;
-  let chosenBracket = ""; // the bracket picked from the drop-down, remembered on this phone
-  let collapsed = false; // on a phone, hide the other matches once one is picked so the answer is at the top
-  let openTable = null; // the table whose "who is here" card is showing (tap a table on the map)
-  const isJudgeView = document.body.dataset.view === "judge";
-  let mine = []; // ids of scholars this judge has looked up, remembered on this phone
-  const mineKey = () => "sff-mine-" + eventId;
-  function loadMine() {
-    try {
-      mine = JSON.parse(localStorage.getItem(mineKey()) || "[]");
-    } catch {
-      mine = [];
-    }
-  }
-  function saveMine() {
-    try {
-      localStorage.setItem(mineKey(), JSON.stringify(mine));
-    } catch {
-      // private browsing: the list just lasts until the page closes
-    }
-  }
-  const wide = () => window.matchMedia("(min-width: 1000px)").matches; // iPad-style two-column layout
+  const { h, icon, tile, num } = UI;
+  const app = document.getElementById("app");
+  const eventId = await UI.defaultEvent();
+  const layout = await SFF.loadLayout(eventId);
+  UI.useLayout(layout);
+  const WHO_KEY = "sff-judge-v2-" + eventId;
 
-  SFF.showDemoBanner();
+  let students = [];
+  let judges = [];
+  let me = null; // { id, name, bracket }
+  let view = { name: "list" }; // list | card | menu-search | found | pick | gate
+  let deck = null; // { ids: [...], i } frozen while the judge is on the cards
+
+  try {
+    me = JSON.parse(localStorage.getItem(WHO_KEY) || "null");
+  } catch {
+    me = null;
+  }
+  const saveMe = () => {
+    try {
+      if (me) localStorage.setItem(WHO_KEY, JSON.stringify(me));
+      else localStorage.removeItem(WHO_KEY);
+    } catch {
+      // private browsing: lasts until the page closes
+    }
+  };
 
   // ---------- signing in ----------
-
-  async function trySignIn(code) {
-    try {
-      await SFF.login(code);
-      $("#gate").hidden = true;
-      $("#app").hidden = false;
-      await openEvent();
-      return true;
-    } catch (error) {
-      // No answer from the server at all (not a "wrong code" reply) means we are offline.
-      // Keep the judge signed in and show the last list saved on this phone.
-      if (code && error.status === undefined) {
-        $("#gate").hidden = true;
-        $("#app").hidden = false;
-        await openEvent();
-        return true;
+  function gate(message) {
+    const input = h("input", { type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: "false", placeholder: "Code from your judge packet", "aria-label": "Judge code" });
+    const form = h("form.screen", { onsubmit: async (e) => {
+      e.preventDefault();
+      try {
+        await SFF.login(input.value);
+        start();
+      } catch (error) {
+        gate(error.message);
       }
-      SFF.logout();
-      $("#gate").hidden = false;
-      $("#app").hidden = true;
-      $("#gateError").textContent = code ? error.message : "";
-      return false;
-    }
-  }
-
-  if (isJudgeView) {
-    $("#gateForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      trySignIn($("#code").value);
-    });
-    $("#signout").addEventListener("click", (e) => {
-      e.preventDefault();
-      SFF.logout();
-      location.reload();
-    });
+    } },
+      h("div.hd", h("h1", "Judge code"), h("label.sr", icon("i-s"), input)),
+      message ? h("p.err", message) : null,
+      h("div.ft", h("button.btn", { type: "submit" }, "Go")));
+    app.innerHTML = "";
+    app.append(form);
+    input.focus();
   }
 
   // ---------- data ----------
-
-  const rosterKey = () => (isJudgeView ? "judge-" : "public-") + eventId;
-
-  async function refresh() {
-    let offlineSince = null;
+  async function load() {
     try {
-      const data = await SFF.api(`/events/${eventId}/students`);
-      students = data.students;
-      SFF.saveRoster(rosterKey(), students); // keep a copy on this phone in case the connection drops
-    } catch (error) {
-      if (error.status === 401 && isJudgeView) return trySignIn("");
-      // No connection: fall back to the last list this phone downloaded.
-      const saved = SFF.savedRoster(rosterKey());
-      if (saved) {
-        if (students.length === 0) students = saved.students;
-        offlineSince = saved.at;
-      } else {
-        $("#status").textContent = "No connection yet - this will fill in when you are back online";
-        return;
-      }
-    }
-    // The public view does not show judging brackets. The server does not send them to visitors;
-    // this also clears any left in a list this phone saved before that change.
-    if (!isJudgeView) for (const s of students) s.bracket = "";
-    const here = students.filter((s) => s.status === "here").length;
-    const absent = students.filter((s) => s.status === "absent").length;
-    const summary = students.length
-      ? `${here} of ${students.length} scholars have arrived` + (absent ? ` · ${absent} absent` : "")
-      : "No roster loaded for this fair yet";
-    // Always say how fresh the list is: venue Wi-Fi comes and goes.
-    $("#status").textContent = offlineSince
-      ? `Offline - showing the list saved at ${SFF.clock(offlineSince)}. ${summary}.`
-      : `${summary} · updated ${SFF.clock(Date.now())}`;
-    $("#dot").classList.toggle("off", Boolean(offlineSince));
-    fillBrackets();
-    renderResults();
-    renderBracket();
-    renderFound();
-    renderMine();
-    renderTable(); // someone at the open table may have just arrived
-  }
-
-  // ---------- judging brackets ----------
-
-  // The bracket being shown: one typed into the search box wins over the one in the drop-down.
-  function activeBracket() {
-    return SFF.bracketIn(students, $("#q").value) || (students.some((s) => s.bracket === chosenBracket) ? chosenBracket : "");
-  }
-
-  // Fills the drop-down with this fair's brackets (it stays hidden until the roster has brackets).
-  function fillBrackets() {
-    const list = SFF.bracketList(students);
-    $("#bracketBar").hidden = list.length === 0;
-    const select = $("#bracket");
-    if (select.options.length === list.length + 1) return (select.value = list.includes(chosenBracket) ? chosenBracket : "");
-    select.innerHTML = '<option value="">Choose...</option>';
-    for (const bracket of list) {
-      const option = document.createElement("option");
-      option.value = bracket;
-      option.textContent = bracket + "  (" + students.filter((s) => s.bracket === bracket).length + " scholars)";
-      select.appendChild(option);
-    }
-    select.value = list.includes(chosenBracket) ? chosenBracket : "";
-  }
-
-  // One row for a scholar: name, Entry ID, bracket, project, and the chip saying where they are.
-  function scholarRow(s, onPress) {
-    const row = document.createElement("div");
-    if (s.id === selectedId) row.className = "sel";
-    const who = document.createElement("div");
-    who.className = "who";
-    const name = document.createElement("b");
-    name.textContent = s.name;
-    if (s.number) {
-      const number = document.createElement("i");
-      number.textContent = "#" + s.number;
-      name.appendChild(number);
-    }
-    const sub = document.createElement("span");
-    sub.textContent = [s.grade && "Grade " + s.grade, s.category, s.bracket && "Bracket " + s.bracket].filter(Boolean).join(" · ");
-    const project = document.createElement("em");
-    project.textContent = s.title || "";
-    who.append(name, sub, project);
-    if (isJudgeView) who.appendChild(SFF.judgedDots(s)); // one dot per judge who has judged this entry
-    row.append(who, SFF.chip(SFF.chipFor(s)));
-    SFF.asButton(row, onPress);
-    return row;
-  }
-
-  // The card listing everyone in the chosen bracket, with how many this judge has finished.
-  function renderBracket() {
-    const bracket = activeBracket();
-    const group = students.filter((s) => s.bracket === bracket).sort((a, b) => String(a.number).localeCompare(String(b.number)));
-    $("#bracketCard").hidden = !bracket;
-    if (!bracket) return;
-    const coming = group.filter((s) => s.status !== "absent");
-    $("#bracketTitle").textContent = `Bracket ${bracket} · ${group.length} scholars`;
-    $("#bracketProgress").hidden = !isJudgeView;
-    if (isJudgeView) {
-      const done = coming.filter((s) => s.mine).length;
-      $("#bracketFill").style.width = (coming.length ? (100 * done) / coming.length : 0) + "%";
-      $("#bracketCount").textContent =
-        `You have judged ${done} of ${coming.length}` + (group.length > coming.length ? ` (${group.length - coming.length} absent)` : "");
-    }
-    const list = $("#bracketList");
-    list.innerHTML = "";
-    for (const s of group) list.appendChild(scholarRow(s, () => select(s.id, true)));
-    if (!selectedId) showBracketOnMap(false);
-  }
-
-  function showBracketOnMap(zoom) {
-    const bracket = activeBracket();
-    if (!bracket || !map) return;
-    map.highlightMany(students.filter((s) => s.bracket === bracket && s.table && s.status !== "absent"), zoom);
-  }
-
-  // Draws (or redraws) the map, turned a quarter turn on an upright phone.
-  let mapTurned = null;
-  function drawMapNow() {
-    mapTurned = SFF.portraitPhone();
-    map = SFF.drawMap($("#map"), layout, { turn: mapTurned, onTable: showTable, onZoom: (zoomed) => ($("#zoomAll").disabled = !zoomed) });
-    $("#turnNote").hidden = !mapTurned;
-  }
-
-  async function openEvent() {
-    layout = await SFF.loadLayout(eventId);
-    students = [];
-    drawMapNow();
-    SFF.drawLegend($("#legend"), layout);
-    $("#mapTitle").textContent = layout.venue;
-    selectedId = null;
-    closeTable();
-    $("#q").value = "";
-    $("#bracket").innerHTML = "";
-    try {
-      chosenBracket = localStorage.getItem("sff-bracket-" + eventId) || "";
-    } catch {
-      chosenBracket = "";
-    }
-    loadMine();
-    await refresh();
-    loadJudges();
-  }
-
-  // ---------- the judge list ----------
-  // If the desk has uploaded the judge list, a judge picks their own name and the page
-  // jumps to the bracket they were assigned. The choice is remembered on this phone.
-  async function loadJudges() {
-    const bar = document.getElementById("whoBar");
-    if (!bar || !isJudgeView) return;
-    let judges = [];
-    try {
+      students = (await SFF.api(`/events/${eventId}/students`)).students;
+      SFF.saveRoster("judge-" + eventId, students);
+      // Fetched every time: if the judge list is uploaded again, ids change and we re-match below.
       judges = (await SFF.api(`/events/${eventId}/judges`)).judges;
-    } catch {
-      judges = []; // offline or an older server: the bracket drop-down still works
+    } catch (error) {
+      if (error.status === 401) return gate("");
+      // No connection: show the last list this phone saw.
+      const saved = SFF.savedRoster("judge-" + eventId);
+      if (!students.length && saved) students = saved.students;
     }
-    bar.hidden = judges.length === 0;
-    const select = $("#judgeName");
-    select.innerHTML = '<option value="">Pick your name...</option>';
-    let saved = "";
+    // The judge list was uploaded again: find this judge's new id by name and bracket.
+    if (me && judges.length && !judges.some((j) => j.id === me.id)) {
+      const again = judges.find((j) => j.name === me.name && j.bracket === me.bracket);
+      me = again ? { id: again.id, name: again.name, bracket: again.bracket } : me;
+      saveMe();
+    }
+    liveRender();
+  }
+
+  const mine = () => students.filter((s) => me && s.bracket === me.bracket);
+  const isJudged = (s) => Number(s.judged) > 0;
+  function ordered() {
+    const list = mine().slice().sort(UI.byTable);
+    return [...list.filter((s) => !isJudged(s)), ...list.filter(isJudged)];
+  }
+  const byWho = (s) => (Number(s.mine) ? "you" : s.judgedBy || "");
+
+  async function post(action, body) {
     try {
-      saved = localStorage.getItem("sff-judge-" + eventId) || "";
-    } catch {
-      saved = "";
+      await SFF.api(`/events/${eventId}/${action}`, { method: "POST", body: { ...body, judge: me && me.id } });
+    } catch (error) {
+      UI.toast(h("div.g", h("b", "Not saved"), h("i", error.message)), null, true);
     }
-    judges.forEach((judge, i) => {
-      const option = document.createElement("option");
-      option.value = String(i);
-      option.dataset.bracket = judge.bracket;
-      option.textContent = `${judge.name}  (${judge.bracket})`;
-      if (judge.name + "|" + judge.bracket === saved) option.selected = true;
-      select.appendChild(option);
-    });
-    select.onchange = () => {
-      const option = select.selectedOptions[0];
-      if (!option || !option.dataset.bracket) return;
-      try {
-        localStorage.setItem("sff-judge-" + eventId, option.textContent.replace(/\s+\((.*)\)$/, "|$1"));
-      } catch {
-        // private browsing: it just lasts until the page closes
-      }
-      $("#bracket").value = option.dataset.bracket;
-      $("#bracket").dispatchEvent(new Event("change"));
+    await load();
+  }
+
+  // ---------- who's judging ----------
+  function pickName() {
+    const input = h("input", { type: "search", placeholder: "Your name", autocomplete: "off", "aria-label": "Your name" });
+    const list = h("div.cd");
+    const fill = () => {
+      const q = UI.normalize(input.value);
+      list.innerHTML = "";
+      const rows = judges.length
+        ? judges.filter((j) => !q || UI.normalize(j.name).split(" ").some((p) => p.startsWith(q)))
+            .map((j) => h("button.rw.sl", { type: "button", onclick: () => choose({ id: j.id, name: j.name, bracket: j.bracket }) },
+              h("span.jd", icon("i-j")), h("div.g", h("b", j.name)), h("i", j.bracket)))
+        : [...new Set(students.map((s) => s.bracket).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+            .map((b) => h("button.rw.sl", { type: "button", onclick: () => choose({ id: null, name: "", bracket: b }) },
+              h("span.jd", icon("i-j")), h("div.g", h("b", "Bracket " + b))));
+      list.append(...(rows.length ? rows : [h("p.empty", "No judges match that.")]));
     };
+    input.addEventListener("input", fill);
+    fill();
+    return h("div.screen", h("div.hd", h("h1", judges.length ? "Who\u2019s judging?" : "Which bracket?"), judges.length ? h("label.sr", icon("i-s"), input) : null), list);
+  }
+  function choose(who) {
+    me = who;
+    saveMe();
+    go({ name: "list" });
+  }
+
+  // ---------- the list ----------
+  function top() {
+    return h("div.top", h("button.jn", { type: "button", onclick: menu, "aria-label": "Judge menu" }, h("span.jd", icon("i-j")), me.name || "Bracket " + me.bracket));
+  }
+  function list() {
+    const all = ordered();
+    const left = all.filter((s) => !isJudged(s)).length;
+    const pct = all.length ? Math.round((100 * (all.length - left)) / all.length) : 0;
+    return h("div.screen",
+      top(),
+      h("div.hd", { style: "padding-top:0" }, h("h1", all.length ? `${left} left to judge` : "Nobody in this bracket yet"), h("div.pg", h("i", { style: `width:${pct}%` }))),
+      all.length ? h("div.cd", all.map((s, i) => {
+        const done = isJudged(s);
+        const who = byWho(s);
+        return h("button.rw" + (done ? ".dn" : ""), { type: "button", onclick: () => openDeck(s.id) },
+          tile(s.table),
+          h("div.g", num(s.number),
+            h("i", done ? `${s.name}, judged${who ? " by " + who : ""}` : s.name),
+            !done && Number(s.notAtTable) ? h("em.am", "Wasn\u2019t at table") : !done && s.status !== "here" ? h("em.am", "Not here yet") : null),
+          done ? h("span.cb.on", icon("i-k")) : icon("i-r"));
+      })) : null);
+  }
+
+  // ---------- the cards ----------
+  function openDeck(id) {
+    const ids = ordered().map((s) => s.id);
+    deck = { ids, i: Math.max(0, ids.indexOf(id)) };
+    go({ name: "card" });
+  }
+  function card(s, current) {
+    const done = isJudged(s);
+    const away = !done && Number(s.notAtTable);
+    const mapHolder = h("div.lkh", { style: "margin-top:auto;width:100%" });
+    const status = done
+      ? [h("span.ok", icon("i-k"), "Judged"), Number(s.mine) ? h("button.lk", { type: "button", onclick: () => post("judged", { id: s.id, done: false }) }, "Undo") : h("i", byWho(s) ? "by " + byWho(s) : "")]
+      : away
+        ? [h("span.am.b", "Wasn\u2019t at table"), h("button.lk", { type: "button", onclick: () => post("notat", { id: s.id, on: false }) }, "Undo")]
+        : [h("span.no", s.status === "here" ? "Not judged yet" : "Not here yet"), h("button.lk", { type: "button", onclick: () => post("notat", { id: s.id, on: true }) }, "Not at table?")];
+    const node = h("div.jc", { "aria-hidden": current ? null : "true" },
+      h("div.jh", tile(s.table, true), num(s.number, true)),
+      h("div.nm2", h("b", s.name), h("span", s.title)),
+      h("div.stt", status),
+      mapHolder);
+    node._map = mapHolder;
+    node._table = s.table;
+    return node;
+  }
+  function cards() {
+    const ids = deck.ids.filter((id) => students.some((s) => s.id === id));
+    deck.ids = ids;
+    deck.i = Math.min(deck.i, Math.max(0, ids.length - 1));
+    const s = students.find((x) => x.id === ids[deck.i]);
+    if (!s) return list();
+    const done = isJudged(s);
+    const track = h("div.trk");
+    const nodes = ids.map((id, i) => card(students.find((x) => x.id === id), i === deck.i));
+    track.append(...nodes);
+    const holder = h("div.deck", track);
+    const place = (dx = 0, animate = true) => {
+      track.style.transition = animate ? "" : "none";
+      track.style.transform = `translateX(calc(${-deck.i * 100}% - ${deck.i * 12}px + ${dx}px))`;
+    };
+    const step = (d) => {
+      const next = deck.i + d;
+      if (next < 0 || next >= ids.length) return place();
+      deck.i = next;
+      go({ name: "card" }, true);
+    };
+    UI.swipe(holder, step, (dx, end) => place(end ? 0 : dx, Boolean(end)));
+    const screen = h("div.screen",
+      h("div.top", h("button.rd", { type: "button", "aria-label": "Back to my list", onclick: () => go({ name: "list" }) }, icon("i-l")),
+        h("b", `${deck.i + 1} of ${ids.length}`), h("button.jd", { type: "button", onclick: menu, "aria-label": "Judge menu" }, icon("i-j"))),
+      holder,
+      h("div.ft",
+        h("button.rd.bg", { type: "button", "aria-label": "Previous student", disabled: deck.i === 0, onclick: () => step(-1) }, icon("i-l")),
+        done
+          ? h("button.btn", { type: "button", disabled: deck.i >= ids.length - 1, onclick: () => step(1) }, "Next student", icon("i-r"))
+          : h("button.btn", { type: "button", onclick: () => post("judged", { id: s.id, done: true }) }, "Mark as judged"),
+        done ? null : h("button.rd.bg", { type: "button", "aria-label": "Next student", disabled: deck.i >= ids.length - 1, onclick: () => step(1) }, icon("i-r"))));
+    requestAnimationFrame(() => {
+      place(0, false);
+      const cur = nodes[deck.i];
+      // The map takes all the room left in the card under the status line.
+      const space = cur.getBoundingClientRect().bottom - cur.querySelector(".stt").getBoundingClientRect().bottom - 18 - 9;
+      for (const n of nodes) {
+        if (n === cur || Math.abs(nodes.indexOf(n) - deck.i) === 1) {
+          RoomMap.find(n._map, layout, n._table, { height: Math.max(160, space), instant: n !== cur || cardsSeen.has(n._table) });
+        }
+      }
+      cardsSeen.add(cur._table);
+    });
+    return screen;
+  }
+  const cardsSeen = new Set(); // the glide plays once per table, not on every refresh
+
+  // ---------- menu, search, found ----------
+  function menu() {
+    const sheet = UI.sheet(
+      h("div.hr", h("span.jd.lg", icon("i-j")), h("div", h("h2", me.name || "Judge"), h("p", "Judge, bracket " + me.bracket))),
+      h("button.mn", { type: "button", onclick: () => { sheet.close(); go({ name: "search" }); } }, icon("i-s"), h("b", "Find any student")),
+      h("button.mn", { type: "button", onclick: () => { sheet.close(); me = null; saveMe(); go({ name: "pick" }); } }, icon("i-w"), h("b", "Switch judge")));
+  }
+  let query = "";
+  function search() {
+    const input = h("input", { type: "search", placeholder: "Name or project", value: query, autocomplete: "off", autocapitalize: "none", "aria-label": "Find any student" });
+    const body = h("div");
+    const fill = () => {
+      query = input.value;
+      body.innerHTML = "";
+      const hits = UI.find(students, query).slice(0, 40);
+      if (query.trim()) body.append(hits.length ? h("div.cd", hits.map(({ s, by }) =>
+        h("button.rw", { type: "button", onclick: () => go({ name: "found", id: s.id }) }, tile(s.table),
+          h("div.g", by === "title" ? h("b.ti", s.title) : num(s.number), h("i", by === "title" ? s.name : `${s.name}${s.bracket ? ", bracket " + s.bracket : ""}`)), icon("i-r")))) : h("p.empty", "Nobody matches that."));
+    };
+    input.addEventListener("input", fill);
+    fill();
+    setTimeout(() => input.focus(), 0);
+    return h("div.screen",
+      h("div.top", h("button.rd", { type: "button", "aria-label": "Back to my list", onclick: () => go({ name: "list" }) }, icon("i-l"))),
+      h("div.hd", { style: "padding-top:0" }, h("h1", "Find any student"), h("label.sr", icon("i-s"), input)), body);
+  }
+  function found(s) {
+    const mapHolder = h("div", { style: "width:100%" });
+    requestAnimationFrame(() => {
+      if (s.table) RoomMap.find(mapHolder, layout, s.table, { height: Math.max(260, window.innerHeight - mapHolder.getBoundingClientRect().top - 16) });
+      else RoomMap.open(mapHolder, layout);
+    });
+    return h("div.screen",
+      h("div.top", h("button.rd", { type: "button", "aria-label": "Back", onclick: () => go({ name: "search" }) }, icon("i-l"))),
+      h("div.hero", tile(s.table, true), h("div", num(s.number), h("h2", s.name), h("p", s.title))),
+      h("div.mid", mapHolder));
   }
 
   // ---------- drawing ----------
+  let lastKey = "";
+  function go(next, force) {
+    view = next;
+    lastKey = "";
+    render(force);
+    window.scrollTo(0, 0);
+  }
+  // While a finger is on the cards, a live refresh waits until it lifts.
+  let touching = false;
+  let waiting = false;
+  document.addEventListener("pointerdown", (e) => { touching = Boolean(e.target.closest(".deck")); });
+  const lift = () => {
+    touching = false;
+    if (waiting) {
+      waiting = false;
+      setTimeout(liveRender, 350); // after the card has settled
+    }
+  };
+  document.addEventListener("pointerup", lift);
+  document.addEventListener("pointercancel", lift);
 
-  function renderResults() {
-    const list = $("#results");
-    const query = $("#q").value;
-    // A bracket typed into the box is shown in the bracket card instead of here.
-    const typedBracket = SFF.bracketIn(students, query);
-    const matches = typedBracket ? [] : SFF.search(students, query).slice(0, 8);
-    list.innerHTML = "";
-    if (collapsed && selectedId && !wide()) {
-      if (matches.length > 1) {
-        const more = document.createElement("div");
-        more.className = "more";
-        more.textContent = `Show all ${matches.length} matches`;
-        SFF.asButton(more, () => {
-          collapsed = false;
-          renderResults();
-        });
-        list.appendChild(more);
-      }
+  function liveRender() {
+    if (touching && view.name === "card") {
+      waiting = true;
       return;
     }
-    $("#noMatch").hidden = !(query.trim() && matches.length === 0) || Boolean(typedBracket);
-    $("#howTo").hidden = Boolean(query.trim());
-    for (const s of matches) list.appendChild(scholarRow(s, () => select(s.id, true)));
-    // Only one match? Show it straight away.
-    if (matches.length === 1 && selectedId !== matches[0].id) select(matches[0].id, false);
+    render();
   }
 
-  // tapped = the judge tapped a row (as opposed to us auto-picking the only match while they type)
-  function select(id, tapped) {
-    selectedId = id;
-    if (tapped) closeTable(); // the answer card takes over from the table card
-    if (tapped) collapsed = true;
-    if (tapped && !mine.includes(id)) {
-      mine.unshift(id);
-      mine = mine.slice(0, 20);
-      saveMine();
-    }
-    renderResults();
-    renderBracket();
-    renderFound(tapped);
-    renderMine();
-    if (tapped && document.activeElement) document.activeElement.blur(); // hide the phone keyboard
+  function render() {
+    if (!me) view = { name: "pick" };
+    // A live refresh only redraws when something this screen shows has changed,
+    // so a judge mid-swipe or mid-scroll is never moved.
+    const shown = view.name === "card" && deck ? deck.ids : view.name === "list" ? mine().map((s) => s.id) : view.id ? [view.id] : [];
+    const key = view.name + "|" + (deck ? deck.i : "") + "|" + shown.map((id) => {
+      const s = students.find((x) => x.id === id);
+      return s ? [s.id, s.table, s.status, s.judged, s.mine, s.judgedBy, s.notAtTable].join(",") : "";
+    }).join(";") + "|" + (me ? me.bracket : "") + "|" + judges.length;
+    if (key === lastKey && view.name !== "pick") return;
+    if (view.name === "search" && lastKey) return; // keep the search box steady
+    lastKey = key;
+    const y = window.scrollY;
+    app.innerHTML = "";
+    const s = view.id && students.find((x) => x.id === view.id);
+    app.append(
+      view.name === "pick" ? pickName()
+        : view.name === "card" && deck ? cards()
+          : view.name === "search" ? search()
+            : view.name === "found" && s ? found(s)
+              : list());
+    if (view.name === "list") window.scrollTo(0, y);
   }
 
-  function renderFound(scroll) {
-    const s = students.find((x) => x.id === selectedId);
-    $("#found").hidden = !s;
-    // On a phone, a picked scholar brings the map up right under the answer (see .picked in app.css),
-    // so the judge does not have to scroll past the whole bracket list to see the table.
-    document.body.classList.toggle("picked", Boolean(s));
-    if (!s) {
-      map && map.highlight(null);
-      showBracketOnMap(false); // nobody picked: light the whole bracket again, if one is chosen
-      return;
-    }
-    const table = layout.tables.find((t) => t.id === s.table);
-    // Tables are shared: say who else is at this one.
-    const mates = s.table ? students.filter((x) => x.table === s.table && x.id !== s.id && x.status !== "absent").map((x) => x.name) : [];
-    $("#foundMates").textContent = mates.length ? "Also at this table: " + mates.join(", ") : "";
-    const whereBits = [table && table.section + " area", s.bracket && "bracket " + s.bracket];
-    $("#foundName").textContent = s.name + (s.number ? "  #" + s.number : "");
-    $("#foundTitle").textContent = s.title || "";
-    $("#foundDots").innerHTML = "";
-    if (isJudgeView) $("#foundDots").appendChild(SFF.judgedDots(s));
-    $("#judgeBar").hidden = !isJudgeView;
-    if (isJudgeView) {
-      const others = (s.judged || 0) - (s.mine ? 1 : 0);
-      $("#judgedBtn").textContent = s.mine ? "✓ You judged this (undo)" : "Mark as judged";
-      $("#judgedBtn").classList.toggle("done", Boolean(s.mine));
-      $("#judgedInfo").textContent = others > 0 ? `${others} other judge${others === 1 ? " has" : "s have"} judged this entry` : "";
-    }
-    $("#foundBig").classList.toggle("wait", s.status !== "here" && s.status !== "absent");
-    $("#foundBig").classList.toggle("absent", s.status === "absent");
-    if (s.status === "absent") {
-      // Marked as a no-show by the check-in desk: nothing to find.
-      $("#foundBig").firstElementChild.textContent = "";
-      $("#foundTable").textContent = "Absent";
-      $("#foundWhere").textContent = "Marked absent by the check-in desk - no need to look for this scholar.";
-      $("#foundMates").textContent = "";
-      map.highlight(null);
-    } else if (s.table) {
-      $("#foundBig").firstElementChild.textContent = "Table";
-      $("#foundTable").textContent = s.table;
-      $("#foundWhere").textContent =
-        (s.status === "here" ? "" : "Not here yet - this will be their table. ") + whereBits.filter(Boolean).join(" · ");
-      map.highlight(s.table, scroll);
-      // On a phone the map sits below the answer, so bring both into view.
-      if (scroll && !wide()) $("#found").scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      $("#foundBig").firstElementChild.textContent = "";
-      $("#foundTable").textContent = s.status === "here" ? "Here" : "Not here yet";
-      $("#foundWhere").textContent =
-        s.status === "here" ? "Arrived, but no table recorded yet. Ask at Scholar/Judge Support." : "This page updates by itself when they arrive.";
-      map.highlight(null);
-    }
-  }
-
-  // The judge's own short list, with live table numbers.
-  function renderMine() {
-    const box = $("#mine");
-    box.innerHTML = "";
-    const list = mine.map((id) => students.find((s) => s.id === id)).filter(Boolean);
-    $("#mineCard").hidden = list.length === 0;
-    for (const s of list) {
-      const button = document.createElement("button");
-      button.type = "button";
-      if (s.id === selectedId) button.className = "on";
-      if (isJudgeView && s.mine) {
-        const dot = document.createElement("span");
-        dot.className = "dots";
-        dot.innerHTML = '<i class="mine"></i>';
-        dot.style.margin = "0";
-        button.appendChild(dot);
-      }
-      const table = document.createElement("b");
-      table.textContent = s.status === "absent" ? "absent" : s.table || "…";
-      if (s.status !== "here") table.className = "wait";
-      const remove = document.createElement("span");
-      remove.className = "x";
-      remove.textContent = "×";
-      remove.setAttribute("aria-label", "Remove " + s.name);
-      remove.addEventListener("click", (e) => {
-        e.stopPropagation();
-        mine = mine.filter((id) => id !== s.id);
-        saveMine();
-        renderMine();
-      });
-      button.append(document.createTextNode(s.name), table, remove);
-      button.addEventListener("click", () => select(s.id, true));
-      box.appendChild(button);
-    }
-  }
-
-  // ---------- who is at this table? ----------
-
-  // The card that opens when a table on the map is tapped. Tapping a scholar in it picks them.
-  const tableCard = SFF.tableCard({
-    onPick: (id) => select(id, true),
-    onClose: closeTable,
-  });
-
-  // A table on the map was tapped. Tapping the same table again closes its card
-  // (or brings the card back up, if it was tucked away).
-  function showTable(tableId) {
-    if (openTable === tableId) return tableCard.isDown() ? tableCard.bringBack() : closeTable();
-    openTable = tableId;
-    renderTable();
-    tableCard.keepClear(() => map.box(openTable));
-  }
-
-  function closeTable() {
-    openTable = null;
-    tableCard.hide();
-    if (map) map.mark(null);
-  }
-
-  // Fills the card for the open table. Called again whenever the list changes, so it stays current.
-  function renderTable() {
-    const table = openTable && layout.tables.find((t) => t.id === openTable);
-    if (!table) return;
-    // Absent scholars are left out here, the same as on the rest of this page.
-    const here = students
-      .filter((s) => s.table === openTable && s.status !== "absent")
-      .sort((a, b) => a.name.localeCompare(b.name));
-    tableCard.show(table, here, { layout, empty: "Nobody at this table yet." });
-    map.mark(openTable);
-  }
-
-  // ---------- wiring ----------
-
-  $("#q").addEventListener("focus", closeTable); // the card would sit on top of the phone keyboard
-  $("#q").addEventListener("input", () => {
-    collapsed = false;
-    selectedId = null;
-    renderResults();
-    renderBracket();
-    renderFound();
-  });
-  // Picking a bracket from the drop-down: remembered on this phone for the day.
-  $("#bracket").addEventListener("change", () => {
-    chosenBracket = $("#bracket").value;
-    try {
-      localStorage.setItem("sff-bracket-" + eventId, chosenBracket);
-    } catch {
-      // private browsing: it just lasts until the page closes
-    }
-    $("#q").value = "";
-    selectedId = null;
-    collapsed = false;
-    renderResults();
-    renderBracket();
-    renderFound();
-    showBracketOnMap(true);
-    if (chosenBracket && !wide()) $("#bracketCard").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  $("#bracketAll").addEventListener("click", (e) => {
-    e.preventDefault();
-    selectedId = null;
-    renderResults();
-    renderBracket();
-    renderFound();
-    showBracketOnMap(true);
-    if (!wide()) $("#mapCard").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  // Mark (or un-mark) the selected entry as judged by this judge.
-  $("#judgedBtn").addEventListener("click", async () => {
-    const s = students.find((x) => x.id === selectedId);
-    if (!s) return;
-    const done = !s.mine;
-    s.judged = (s.judged || 0) + (done ? 1 : -1); // show it right away
-    s.mine = done ? 1 : 0;
-    renderResults();
-    renderBracket();
-    renderFound();
-    renderMine();
-    try {
-      await SFF.api(`/events/${eventId}/judged`, { method: "POST", body: { id: s.id, done } });
-    } catch (error) {
-      // The save did not go through: put the screen back the way it was, so "You judged this"
-      // never stays up for something the server does not have. The message stays until tapped away.
-      s.judged = Math.max(0, (s.judged || 0) + (done ? -1 : 1));
-      s.mine = done ? 0 : 1;
-      renderResults();
-      renderBracket();
-      renderFound();
-      renderMine();
-      const why = error.status === undefined ? "no connection" : error.message;
-      SFF.toast(`NOT saved (${why}). ${s.name} is ${done ? "not marked as judged" : "still marked as judged"} - try again when you are back online.`, 60000, {
-        label: "OK",
-        onPress: () => {},
-      });
-      return;
-    }
-    refresh();
-  });
-
-  // Turning the phone switches between the upright map and the poster view.
+  // A foldable opened or closed, or a phone turned: redraw the card so its map fits the new
+  // size. Same card, same marks; the search screen is left alone so typing is never lost.
+  let lastSize = innerWidth + "x" + innerHeight;
+  let sizeTimer = null;
   window.addEventListener("resize", () => {
-    if (!layout || SFF.portraitPhone() === mapTurned) return;
-    drawMapNow();
-    renderFound();
-    renderTable();
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      // Only a real change: the width, or the height by a lot (a phone's address bar
+      // sliding away also fires "resize", and must not reset the map).
+      const [w, h] = lastSize.split("x").map(Number);
+      if (innerWidth === w && Math.abs(innerHeight - h) < 150) return;
+      lastSize = innerWidth + "x" + innerHeight;
+      if (view.name === "card" || view.name === "found") {
+        lastKey = "";
+        liveRender();
+      }
+    }, 250);
   });
 
-  $("#zoomIn").addEventListener("click", () => map.zoomIn());
-  $("#zoomOut").addEventListener("click", () => map.zoomOut());
-  $("#zoomAll").addEventListener("click", () => map.wholeRoom());
-  $("#event").addEventListener("change", () => {
-    eventId = $("#event").value;
-    openEvent();
-  });
-
-  SFF.live(
-    (changedEvent) => {
-      if (!$("#app").hidden && (changedEvent === null || changedEvent === eventId)) refresh();
-    },
-    (isLive) => $("#dot").classList.toggle("live", isLive)
-  );
-
-  if (isJudgeView) {
-    const saved = SFF.savedCode();
-    if (saved) trySignIn(saved);
-    else $("#gate").hidden = false;
-  } else {
-    // Public view: no password. Just show the finder.
-    $("#app").hidden = false;
-    openEvent();
+  function start() {
+    SFF.live(load, () => {});
+    load();
   }
+  const code = SFF.savedCode(); // read once: a #code= link is wiped from the address bar
+  if (code) {
+    try {
+      await SFF.login(code);
+      start();
+    } catch (error) {
+      if (error.status === undefined) start(); // offline: keep going with what we have
+      else gate("");
+    }
+  } else gate("");
 })();

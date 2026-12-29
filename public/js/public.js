@@ -1,0 +1,141 @@
+// The public page: a kid looking for a friend, or a family looking for their kid.
+// Visitors only ever get first name and last initial from the server.
+(async () => {
+  const { h, icon, tile } = UI;
+  const app = document.getElementById("app");
+  const eventId = await UI.defaultEvent();
+  const layout = await SFF.loadLayout(eventId);
+  UI.useLayout(layout);
+  let students = [];
+  let query = "";
+  let picked = null; // student id on the found screen
+
+  async function load() {
+    try {
+      students = (await SFF.api(`/events/${eventId}/students`)).students;
+      SFF.saveRoster("public-" + eventId, students);
+    } catch {
+      // No connection: show the last list this phone saw. The live connection retries.
+      const saved = SFF.savedRoster("public-" + eventId);
+      if (!students.length && saved) students = saved.students;
+    }
+    render();
+  }
+
+  const grade = (s) => (s.grade ? `Grade ${s.grade}` : "");
+  const notHere = (s) => (s.status !== "here" ? h("em.am", "Not here yet") : null);
+
+  function home() {
+    const input = h("input", { type: "search", placeholder: "Name or project", value: query, autocomplete: "off", autocapitalize: "none", enterkeyhint: "search", "aria-label": "Search by first name or project" });
+    input.addEventListener("input", () => {
+      query = input.value;
+      renderBody();
+    });
+    const body = h("div.screen");
+    const screen = h("div.screen", h("div.hd", h("h1", "Find a student"), h("label.sr", icon("i-s"), input)), body);
+    function renderBody() {
+      body.innerHTML = "";
+      if (!query.trim()) {
+        const holder = h("div");
+        body.append(h("div.mid", holder));
+        RoomMap.open(holder, layout, { onTable: showTable });
+        return;
+      }
+      const hits = UI.find(students, query).slice(0, 40);
+      if (!hits.length) {
+        body.append(h("p.empty", "Nobody matches that. Try a first name or a word from the project."));
+        return;
+      }
+      body.append(h("div.cd", hits.map(({ s, by }) =>
+        h("button.rw", { type: "button", onclick: () => pick(s.id) },
+          tile(s.table),
+          by === "title"
+            ? h("div.g", h("b.ti", s.title), h("i", `${s.name}${s.grade ? ", grade " + s.grade : ""}`), notHere(s))
+            : h("div.g", h("b", s.name), h("i", grade(s)), notHere(s)),
+          icon("i-r"))
+      )));
+    }
+    renderBody();
+    return { screen, refresh: renderBody, focus: () => query && input.focus() };
+  }
+
+  function found(s) {
+    const mapHolder = h("div", { style: "width:100%" });
+    const screen = h("div.screen",
+      h("div.top", h("button.rd", { type: "button", "aria-label": "Back", onclick: () => history.back() }, icon("i-l"))),
+      h("div.hero", tile(s.table, true), h("div", h("h2", s.name), h("p", grade(s), " ", notHere(s)))),
+      h("div.mid", mapHolder));
+    requestAnimationFrame(() => {
+      const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 16;
+      if (s.table) RoomMap.find(mapHolder, layout, s.table, { height: Math.max(260, space), onTable: showTable });
+      else RoomMap.open(mapHolder, layout, { onTable: showTable });
+    });
+    return screen;
+  }
+
+  function showTable(tableId) {
+    const t = layout.tables.find((x) => x.id === tableId);
+    const here = students.filter((s) => s.table === tableId).sort((a, b) => a.name.localeCompare(b.name));
+    UI.sheet(
+      h("div.hr", tile(tableId), h("h2", t ? t.section : `Table ${tableId}`)),
+      here.length
+        ? here.map((s) => h("div.pr", h("b", s.name, s.status !== "here" ? " " : "", notHere(s)), h("span", s.title)))
+        : h("p.note", "Nobody at this table.")
+    );
+  }
+
+  function pick(id) {
+    picked = id;
+    history.pushState({ picked: id }, "");
+    render();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", (e) => {
+    picked = (e.state && e.state.picked) || null;
+    render();
+  });
+
+  let lastKey = "";
+  let homeView = null;
+  function render() {
+    const s = picked && students.find((x) => x.id === picked);
+    // A roster refresh never rebuilds what someone is looking at: the found screen only
+    // redraws if that scholar's table or status changed, and the search box keeps its place.
+    const key = s ? `f${s.id}|${s.table}|${s.status}` : "home";
+    if (key === lastKey) {
+      if (!s && homeView && query.trim()) homeView.refresh();
+      return;
+    }
+    lastKey = key;
+    app.innerHTML = "";
+    homeView = null;
+    if (s) app.append(found(s));
+    else {
+      homeView = home();
+      app.append(homeView.screen);
+      homeView.focus();
+    }
+  }
+
+  // A foldable opened or closed, or a phone turned: redraw the found screen so its map fits.
+  // (The home screen's map and search box resize by themselves.)
+  let lastSize = innerWidth + "x" + innerHeight;
+  let sizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      // Only a real change: the width, or the height by a lot (a phone's address bar
+      // sliding away also fires "resize", and must not reset the map).
+      const [w, h] = lastSize.split("x").map(Number);
+      if (innerWidth === w && Math.abs(innerHeight - h) < 150) return;
+      lastSize = innerWidth + "x" + innerHeight;
+      if (picked) {
+        lastKey = "";
+        render();
+      }
+    }, 250);
+  });
+
+  SFF.live(load, () => {});
+  load();
+})();
