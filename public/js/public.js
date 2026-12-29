@@ -35,10 +35,14 @@
     const screen = h("div.screen", h("div.hd", h("h1", "Find a student"), h("label.sr", icon("i-s"), input)), body);
     function renderBody() {
       body.innerHTML = "";
+      // The title comes back for the results, unless the phone is short (the keyboard is
+      // probably up, and the search box must not jump away from the typing).
+      if (window.innerHeight > 700) screen.classList.remove("short");
       if (!query.trim()) {
         const holder = h("div");
         body.append(h("div.mid", holder));
         RoomMap.open(holder, layout, { onTable: showTable });
+        requestAnimationFrame(() => fitShort(holder));
         return;
       }
       const hits = UI.find(students, query).slice(0, 40);
@@ -55,13 +59,33 @@
           icon("i-r"))
       )));
     }
+    // A very short phone: the title gives way so the whole map fits on the screen; if it still
+    // doesn't, the map gets a little smaller. Laptops and foldables size their own maps.
+    function fitShort(holder) {
+      const svg = holder.querySelector("svg");
+      if (!svg || document.documentElement.classList.contains("w2")) return;
+      const room = () => window.innerHeight - svg.getBoundingClientRect().top - 16; // 14 px of page under the map, and 2 to spare
+      screen.classList.remove("short");
+      svg.style.height = svg.style.width = svg.style.margin = "";
+      const natural = svg.getBoundingClientRect().height;
+      if (natural <= room()) return;
+      screen.classList.add("short");
+      const left = room();
+      if (natural > left) {
+        // A little smaller at most (85%): tables stay big enough to read and tap; past that
+        // the page scrolls, as before.
+        svg.style.height = Math.max(Math.round(natural * 0.85), left) + "px";
+        svg.style.width = "auto";
+        svg.style.margin = "0 auto";
+      }
+    }
     renderBody();
     return { screen, refresh: renderBody, focus: () => query && input.focus() };
   }
 
   function found(s) {
     const mapHolder = h("div", { style: "width:100%" });
-    const screen = h("div.screen",
+    const screen = h("div.screen.found",
       h("div.top", h("button.rd", { type: "button", "aria-label": "Back", onclick: () => history.back() }, icon("i-l"))),
       // The table number and the project ID get the room; the project name is small, in full.
       h("div.hero", tile(s.table, true), s.number ? num(s.number, true) : null),
@@ -69,7 +93,8 @@
       h("div.mid", mapHolder));
     requestAnimationFrame(() => {
       const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 16;
-      if (s.table) RoomMap.find(mapHolder, layout, s.table, { height: Math.max(260, space), onTable: showTable });
+      // The map takes the room left on the screen (the map itself never goes under 220 px).
+      if (s.table) RoomMap.find(mapHolder, layout, s.table, { height: Math.max(200, space), onTable: showTable });
       else RoomMap.open(mapHolder, layout, { onTable: showTable });
     });
     return screen;
@@ -134,7 +159,7 @@
       if (picked) {
         lastKey = "";
         render();
-      }
+      } else if (homeView) homeView.refresh();
     }, 250);
   });
 
