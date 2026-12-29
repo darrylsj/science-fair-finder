@@ -64,7 +64,9 @@
     };
     // ...and a page keeping its place through a live refresh reads the column's position.
     Object.defineProperty(window, "scrollY", { configurable: true, get: () => app.scrollTop });
-  } catch (e) {}
+  } catch (e) {
+    window.scrollTo = scrollWindow;
+  }
   const side = document.createElement("aside");
   side.className = "side";
   side.setAttribute("aria-label", "Side pane");
@@ -75,13 +77,10 @@
   // While a sheet is open the map can't be tapped, or reached or pressed with the keyboard.
   // The table the sheet was opened from keeps its focus (and so its outline).
   let held = false;
-  new MutationObserver(() => {
-    const open = !!document.querySelector("body > .veil");
-    if (open === held) return;
-    held = open;
-    side.classList.toggle("held", open);
+  function holdTables(open) {
     side.querySelectorAll(".map-table").forEach((t) => {
       if (open) {
+        if ("tab" in t.dataset) return;
         t.dataset.tab = t.getAttribute("tabindex") || "";
         t.setAttribute("tabindex", "-1");
       } else if ("tab" in t.dataset) {
@@ -90,6 +89,13 @@
         delete t.dataset.tab;
       }
     });
+  }
+  new MutationObserver(() => {
+    const open = !!document.querySelector("body > .veil");
+    if (open === held) return;
+    held = open;
+    side.classList.toggle("held", open);
+    holdTables(open);
   }).observe(document.body, { childList: true });
   side.addEventListener("keydown", (e) => {
     if (held && e.key !== "Tab" && e.key !== "Escape") {
@@ -120,6 +126,7 @@
     // the whole room fitted in the pane (36 = the holder's padding, both sides)
     holder.style.width = Math.min(pw, ((ph - 36) * geo.W) / geo.H + 36) + "px";
     drawAs(flat, holder, layout, o);
+    if (held) holdTables(true); // redrawn under an open sheet
   }
   // Only a holder in the column's own view counts (a judge's next and previous cards sit
   // beside it, off screen).
