@@ -167,6 +167,33 @@ function layoutFullTable(students, not) {
   return Object.keys(count).find((t) => t !== not && count[t] >= 4) || Object.keys(count).find((t) => t !== not);
 }
 
+test("leaving a table without Save keeps its unchecks, but the table is not counted as checked", async () => {
+  const desk = await roster(ADMIN);
+  const counts = {};
+  for (const x of desk) if (x.table && x.status !== "absent") counts[x.table] = (counts[x.table] || 0) + 1;
+  const table = Object.keys(counts).find((t) => counts[t] >= 2);
+  const [a, b] = desk.filter((x) => x.table === table && x.status !== "absent");
+  const walkedBefore = (await call("walked", { code: ADMIN })).data.walked.some((w) => w.table === table);
+  assert.equal((await call("walk", { code: ADMIN, body: { table, missing: [a.id], keep: true } })).data.ok, true);
+  let now = await roster(ADMIN);
+  assert.equal(byNumber(now, a.number).findReason, "walk", "the uncheck reached the to-find list");
+  assert.equal(byNumber(now, b.number).findReason, null);
+  assert.equal((await call("walked", { code: ADMIN })).data.walked.some((w) => w.table === table), walkedBefore, "not counted as checked");
+  // b unchecked too, then a later leave that doesn't list b as checked back on leaves b to find.
+  await call("walk", { code: ADMIN, body: { table, missing: [a.id, b.id], keep: true } });
+  await call("walk", { code: ADMIN, body: { table, missing: [a.id], back: [], keep: true } });
+  assert.equal(byNumber(await roster(ADMIN), b.number).findReason, "walk", "only boxes ticked back on come off");
+  // A judge's flag is never closed by keep, even when the walker ticks the student back on.
+  const priya = judges.find((j) => j.name.startsWith("Priya"));
+  await call("notat", { code: JUDGE, device: "phone-priya", body: { id: b.id, on: true, judge: priya.id } });
+  await call("walk", { code: ADMIN, body: { table, missing: [], back: [a.id, b.id], keep: true } });
+  now = await roster(ADMIN);
+  assert.equal(byNumber(now, a.number).findReason, null);
+  assert.equal(byNumber(now, b.number).findReason, "judge", "keep never closes a judge's flag");
+  await call("notat", { code: JUDGE, device: "phone-priya", body: { id: b.id, on: false, judge: priya.id } });
+  assert.equal(byNumber(await roster(ADMIN), b.number).findReason, null);
+});
+
 test("the old desk page lives on at /setup.html, and the new pages load", async () => {
   for (const page of ["/", "/judge.html", "/admin.html", "/setup.html", "/js/roommap.js", "/js/ui.js", "/css/v8.css", "/img/icons.svg"]) {
     const response = await fetch(BASE + page);

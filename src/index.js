@@ -563,12 +563,29 @@ export class FairRoom extends DurableObject {
 
     // Someone walking the tables saves one table: everyone listed there is here, except
     // the ids in "missing", who go on the to-find list.
+    // With keep: true (the walker left the table without pressing Save), only the unchecks
+    // are kept: "missing" go on the to-find list, the ids in "back" (checked back on) lose
+    // their walk entry, and the table does not count as walked.
     if (action === "walk" && method === "POST") {
       const table = clean(body.table, 12);
       if (!table) return json({ error: "Missing table." }, 400);
       const missing = new Set((Array.isArray(body.missing) ? body.missing : []).map(Number));
       const by = clean(body.by, 30);
       const atTable = this.sql.exec("SELECT id FROM students WHERE event = ? AND table_id = ?", event, table).toArray();
+      if (body.keep) {
+        const back = new Set((Array.isArray(body.back) ? body.back : []).map(Number));
+        for (const { id } of atTable) {
+          if (missing.has(id)) this.addToFind(id, "walk", by, device, table);
+          else if (back.has(id)) {
+            this.sql.exec(
+              "UPDATE tofind SET found_at = ?, found_by = ?, found_how = 'checked back on the walk' WHERE student_id = ? AND reason = 'walk' AND found_at IS NULL",
+              Date.now(), by, id
+            );
+          }
+        }
+        this.broadcast(event);
+        return json({ ok: true });
+      }
       for (const { id } of atTable) {
         if (missing.has(id)) this.addToFind(id, "walk", by, device, table);
         else this.markFound(id, by, "seen on the walk");
