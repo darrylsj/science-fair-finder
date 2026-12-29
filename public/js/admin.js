@@ -292,8 +292,6 @@
     render();
     window.scrollTo(0, 0);
   }
-  // After someone leaves a search box, catch up on anything that changed while they typed.
-  document.addEventListener("focusout", () => setTimeout(render, 0));
   function render() {
     // Keep the search box and the walk steady while live updates arrive.
     const key = JSON.stringify([view, tab, grades, judgingBy, walk && [walk.table, [...walk.missing], [...walk.moved]], students.map((s) => [s.id, s.table, s.status, s.judged, s.findReason, s.judgedBy]), walked.length, judges.length]);
