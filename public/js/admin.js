@@ -204,7 +204,7 @@
         go({ name: "tab" });
       }
     };
-    const screen = h("div.screen",
+    const screen = h("div.screen.walk",
       h("div.top", h("button.rd", { type: "button", "aria-label": "Previous table", disabled: i <= 0, onclick: () => startWalk(tables[i - 1].id) }, icon("i-l")),
         h("b", `${i + 1} of ${tables.length}`), h("button.rd", { type: "button", "aria-label": "Back to the map", onclick: async () => { if (await leaveWalk()) go({ name: "tab" }); } }, icon("i-m"))),
       h("div.hero", tile(walk.table, true), h("div", h("h2", "Who\u2019s here?"), h("p", "Tap anyone who isn\u2019t"))),
