@@ -108,6 +108,10 @@ button.lk { padding: 6px 2px; white-space: nowrap; }
 .trk { display: flex; gap: 12px; flex: 1; min-width: 0; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
 .jc { width: 100%; flex: none; background: #fff; border-radius: 34px; box-shadow: 0 10px 30px -10px #14213d33; padding: 18px; display: flex; flex-direction: column; gap: 9px; min-height: 0; }
 .jh { display: flex; gap: 16px; align-items: center; }
+/* On narrow phones the project ID shrinks to the room left beside the table tile (about 224 px
+   of tile, gap and card padding; four digits are about 2.7 times the font size wide), so it stays on the card. */
+.jh .nu.xl { font-size: clamp(32px, calc((100vw - 224px) * .37), 67px); }
+.jh .nu.xl small { font-size: max(15px, .36em); } /* the letters above shrink with it (24 px at full size) */
 .nm2 b { font-size: 27px; display: block; letter-spacing: -.02em; }
 .nm2 span { font-size: 19px; color: #434b5a; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stt { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-size: 19px; gap: 8px; }
