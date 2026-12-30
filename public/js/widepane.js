@@ -52,7 +52,21 @@
     return;
   }
 
-  // Laptop: the pane on the right.
+  // Laptop: the pane on the right. Only the column scrolls, so a page that goes back to the
+  // top (a new screen) moves the column.
+  const app = document.getElementById("app");
+  const scrollWindow = window.scrollTo.bind(window);
+  try {
+    window.scrollTo = (x, y) => {
+      const top = typeof x === "object" && x ? x.top : y;
+      if (typeof top === "number") app.scrollTop = top;
+      else scrollWindow(x, y);
+    };
+    // ...and a page keeping its place through a live refresh reads the column's position.
+    Object.defineProperty(window, "scrollY", { configurable: true, get: () => app.scrollTop });
+  } catch (e) {
+    window.scrollTo = scrollWindow;
+  }
   const side = document.createElement("aside");
   side.className = "side";
   side.setAttribute("aria-label", "Side pane");
@@ -60,6 +74,35 @@
   box.className = "sidebox";
   side.appendChild(box);
   document.body.appendChild(side);
+  // While a sheet is open the map can't be tapped, or reached or pressed with the keyboard.
+  // The table the sheet was opened from keeps its focus (and so its outline).
+  let held = false;
+  function holdTables(open) {
+    side.querySelectorAll(".map-table").forEach((t) => {
+      if (open) {
+        if ("tab" in t.dataset) return;
+        t.dataset.tab = t.getAttribute("tabindex") || "";
+        t.setAttribute("tabindex", "-1");
+      } else if ("tab" in t.dataset) {
+        if (t.dataset.tab) t.setAttribute("tabindex", t.dataset.tab);
+        else t.removeAttribute("tabindex");
+        delete t.dataset.tab;
+      }
+    });
+  }
+  new MutationObserver(() => {
+    const open = !!document.querySelector("body > .veil");
+    if (open === held) return;
+    held = open;
+    side.classList.toggle("held", open);
+    holdTables(open);
+  }).observe(document.body, { childList: true });
+  side.addEventListener("keydown", (e) => {
+    if (held && e.key !== "Tab" && e.key !== "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   let last = null; // the last thing drawn, redrawn when the window changes size
   let lastHolder = null; // the column's map holder it was drawn for
   let seq = 0;
@@ -83,6 +126,7 @@
     // the whole room fitted in the pane (36 = the holder's padding, both sides)
     holder.style.width = Math.min(pw, ((ph - 36) * geo.W) / geo.H + 36) + "px";
     drawAs(flat, holder, layout, o);
+    if (held) holdTables(true); // redrawn under an open sheet
   }
   // Only a holder in the column's own view counts (a judge's next and previous cards sit
   // beside it, off screen).
@@ -109,7 +153,6 @@
   });
   // A screen with no map of its own: the pane shows the whole room, with the table of the
   // screen's big table tile (a found student, a judge card, a table being walked) picked.
-  const app = document.getElementById("app");
   new MutationObserver(() => {
     const before = seq;
     setTimeout(() => {

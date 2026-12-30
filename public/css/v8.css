@@ -210,11 +210,14 @@ body:has(.ad .ft) .ts { bottom: calc(172px + env(safe-area-inset-bottom)); } /* 
 /* Wide screens (see js/fit.js). Laptop ("w2s"): the phone column on the left, the map in its
    own pane on the right. Open foldable ("w2f"): one wider column. */
 .w2s { --col: clamp(380px, 36vw, 480px); }
-.w2s .app { width: var(--col); max-width: none; margin: 0; min-height: 100vh; box-shadow: 0 0 0 1px #d4d8df; }
+.w2s body { height: 100vh; height: 100dvh; overflow: hidden; }
+.w2s .app { width: var(--col); max-width: none; margin: 0; height: 100vh; height: 100dvh; min-height: 0; overflow-y: auto; box-shadow: 0 0 0 1px #d4d8df; } /* only the column scrolls */
 .w2s .side { position: fixed; top: 0; bottom: 0; left: var(--col); right: 0; display: flex; padding: 20px; }
 .w2s .sidebox { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
 .w2s .sidebox .mapbox { max-width: 100%; padding: 18px; overflow: visible; background: none; box-shadow: none; }
 .w2s .sidebox .mapbox svg { overflow: visible; }
+.w2s .veil { right: auto; width: var(--col); } /* the map stays bright under a sheet... */
+.w2s .side.held { pointer-events: none; } /* ...but can't be tapped until it closes */
 .w2s .tb, .w2s .sh { left: 0; transform: none; width: var(--col); max-width: none; }
 .w2s .ts { left: 14px; transform: none; width: calc(var(--col) - 28px); }
 .w2f .app, .w2f .tb, .w2f .sh { max-width: 820px; }
