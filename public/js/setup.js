@@ -461,10 +461,14 @@
     if (rows.length === 0) return SFF.toast("Could not find any scholars. Is there a header row with a 'name' or 'number' column?", 4500);
     const mode = $("#csvMode").value;
     const ask = mode === "replace" ? `REPLACE the whole ${layout.name} roster with these ${rows.length} scholars? Arrivals and judged marks are lost.` : `Upload ${rows.length} rows to ${layout.name}?`;
-    if (!confirm(ask)) return;
+    // Draft and Withdrawn rows of a Judgify export are left out; say so before anything is sent.
+    const left = rows.skipped.length ? `\n\nLeft out (${rows.skipped.length}): ${rows.skipped.join(", ")}` : "";
+    const first = rows[0];
+    const sample = `\n\nFirst row: ${first.name}${first.number ? " - " + first.number : ""}${first.grade ? " - grade " + first.grade : ""}`;
+    if (!confirm(ask + sample + left)) return;
     const result = await send("import", { rows, mode });
     if (result) {
-      SFF.toast(`${result.added} added, ${result.updated} updated`, 6000);
+      SFF.toast(`${result.added} added, ${result.updated} updated${rows.skipped.length ? ", " + rows.skipped.length + " draft or withdrawn left out" : ""}`, 6000);
       $("#csvText").value = "";
     }
   });
