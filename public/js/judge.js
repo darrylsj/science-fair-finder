@@ -195,11 +195,15 @@
     requestAnimationFrame(() => {
       place(0, false);
       const cur = nodes[deck.i];
-      // The map takes all the room left in the card under the status line.
-      const space = cur.getBoundingClientRect().bottom - cur.querySelector(".stt").getBoundingClientRect().bottom - 18 - 9;
+      // The map takes all the room left in its own card under the status line (a card with a
+      // project name has a line less). On a short phone the map gets smaller rather than push
+      // the main button off the screen.
+      const short = window.innerHeight < 700;
+      const least = short ? 90 : 160;
       for (const n of nodes) {
         if (n === cur || Math.abs(nodes.indexOf(n) - deck.i) === 1) {
-          RoomMap.find(n._map, layout, n._table, { height: Math.max(160, space), instant: n !== cur || cardsSeen.has(n._table) });
+          const space = n.getBoundingClientRect().bottom - n.querySelector(".stt").getBoundingClientRect().bottom - 18 - 9 - (short ? 2 : 0); // 2 px to spare for rounding
+          RoomMap.find(n._map, layout, n._table, { height: Math.max(least, space), least, instant: n !== cur || cardsSeen.has(n._table) });
         }
       }
       cardsSeen.add(cur._table);
