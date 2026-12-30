@@ -107,19 +107,18 @@
     }
     const screen = h("div.screen.found",
       h("div.top", back),
-      // The table number and the project ID get the room; the project name is small, in full.
-      h("div.hero", tile(s.table, true), s.number ? num(s.number, true) : null),
-      h("div.who", h("h2", s.name), h("p", grade(s), " ", notHere(s)), s.title ? h("p.pj", s.title) : null),
+      // The table number biggest, then the project name, in full; the student and project ID beside the table.
+      h("div.hero", tile(s.table, true), h("div.whx", h("h2", s.name), h("p", grade(s), " ", notHere(s)), s.number ? h("p.id", s.number) : null)),
+      s.title ? h("h3.pjt", s.title) : null,
       h("div.mid", mapHolder));
     requestAnimationFrame(() => {
       const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 16;
-      // The map takes the room left on the screen, at least 220 px. On short phones it may get
+      // The map takes the room left on the screen, at least 220 px. On a phone it may get
       // smaller (down to 120 px) when that makes the page fit, so a long name or project title
       // doesn't push it off the screen; when even 120 px wouldn't fit, it stays at 220 as before.
-      const short = window.innerHeight < 700 && !document.documentElement.classList.contains("w2");
       // On a phone, tapping the small map shows the whole room.
       const onMini = phone ? showWhole : undefined;
-      if (s.table) RoomMap.find(mapHolder, layout, s.table, short && space >= 120
+      if (s.table) RoomMap.find(mapHolder, layout, s.table, phone && space >= 120
         ? { height: Math.max(120, space), least: 120, onTable: showTable, onMini }
         : { height: Math.max(200, space), onTable: showTable, onMini });
       else RoomMap.open(mapHolder, layout, { onTable: showTable });
