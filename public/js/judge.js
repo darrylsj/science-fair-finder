@@ -200,6 +200,7 @@
     const fitMaps = (still) => {
       const short = window.innerHeight < 700 && !document.documentElement.classList.contains("w2");
       const least = short ? 90 : 160;
+      fittedH = window.innerHeight;
       for (const n of shown) {
         const space = n.getBoundingClientRect().bottom - n.querySelector(".stt").getBoundingClientRect().bottom - 18 - 9 - (short ? 2 : 0); // 2 px to spare for rounding
         RoomMap.find(n._map, layout, n._table, { height: Math.max(least, space), least: short ? least : undefined, instant: still || n !== cur || cardsSeen.has(n._table) });
@@ -220,6 +221,7 @@
   }
   const cardsSeen = new Set(); // the glide plays once per table, not on every refresh
   let refitCard = null; // the card on screen sizes its maps again
+  let fittedH = 0; // the window height the card's maps were sized for
 
   // ---------- menu, search, found ----------
   function menu() {
@@ -324,7 +326,7 @@
       // sliding away also fires "resize", and must not reset the map).
       const [w, h] = lastSize.split("x").map(Number);
       if (innerWidth === w && Math.abs(innerHeight - h) < 150) {
-        if (view.name === "card" && refitCard && Math.min(h, innerHeight) < 700 && innerHeight !== h) {
+        if (view.name === "card" && refitCard && Math.min(fittedH, innerHeight) < 700 && innerHeight !== fittedH) {
           lastSize = innerWidth + "x" + innerHeight;
           refitCard();
         }
