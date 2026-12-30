@@ -245,3 +245,15 @@ body:has(.ad .ft) .ts { bottom: calc(172px + env(safe-area-inset-bottom)); } /* 
   html:not(.w2) .ad .walk .ft { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; bottom: calc(78px + env(safe-area-inset-bottom)); margin-top: 0 !important; padding-bottom: 14px; background: #f2f3f6; z-index: 3; }
   html:not(.w2):has(.walk) { scroll-padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 }
+
+/* Phone: the small map is a button for the whole room; the whole room puts the student on one line */
+.lk2 .mt { position: absolute; left: -8px; border-radius: 14px; background: none; border: 0; padding: 0; cursor: pointer; }
+.lk2 .mt:focus-visible { outline: 3px solid #0b6e4f; }
+.lk2 .mt .ex { position: absolute; right: -6px; bottom: -6px; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #14213d40; fill: none; stroke: #14213d; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.one { display: flex; align-items: center; gap: 10px; padding: 12px 20px 14px 14px; min-width: 0; }
+.one .tl { width: 56px; font-size: 27px; border-radius: 15px; }
+.one .nu { font-size: 24px; flex-wrap: nowrap; white-space: nowrap; }
+.one .nu small { font-size: 15px; margin-right: 4px; }
+.one b { font-size: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mapbox.whole { padding: 12px; }
+.mapbox.whole svg { overflow: visible; }
