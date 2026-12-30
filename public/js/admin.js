@@ -211,7 +211,15 @@
       h("div.cd",
         people.map((s) => {
           const away = walk.missing.has(s.id);
-          return h("button.rw" + (away ? ".mis" : ""), { type: "button", "aria-pressed": away ? "false" : "true", onclick: () => { away ? walk.missing.delete(s.id) : walk.missing.add(s.id); go({ name: "walk" }); } },
+          return h("button.rw" + (away ? ".mis" : ""), { type: "button", "aria-pressed": away ? "false" : "true", onclick: () => {
+            away ? walk.missing.delete(s.id) : walk.missing.add(s.id);
+            // Where the Save bar is pinned (short phones), stay where the list was scrolled,
+            // so the row just tapped stays in view; elsewhere, as before.
+            if (matchMedia("(max-height: 699px)").matches && !document.documentElement.classList.contains("w2")) {
+              UI.hideToast();
+              render();
+            } else go({ name: "walk" });
+          } },
             h("span.cb" + (away ? "" : ".on"), away ? null : icon("i-k")), h("div.g", h("b", s.name), h("i", s.number)),
             away ? h("em.am", "Not here") : walk.moved.has(s.id) ? h("em.am", "Moved here") : null);
         }),

@@ -241,7 +241,7 @@ body:has(.ad .ft) .ts { bottom: calc(172px + env(safe-area-inset-bottom)); } /* 
 /* Short phones, walking the tables: the Save bar stays on screen just above the tab bar and the
    list scrolls under it (with room at the end, so the last row comes clear of the bar). */
 @media (max-height: 699px) {
-  html:not(.w2) .ad .walk { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
+  html:not(.w2) .ad .walk { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
   html:not(.w2) .ad .walk .ft { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; bottom: calc(78px + env(safe-area-inset-bottom)); margin-top: 0 !important; padding-bottom: 14px; background: #f2f3f6; z-index: 3; }
-  html:not(.w2):has(.walk) { scroll-padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+  html:not(.w2):has(.walk) { scroll-padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 }
