@@ -71,10 +71,10 @@
       if (natural <= room()) return;
       screen.classList.add("short");
       const left = room();
-      if (natural > left) {
-        // A little smaller at most (85%): tables stay big enough to read and tap; past that
+      if (natural > left && left >= natural * 0.8) {
+        // A little smaller at most (80%): tables stay big enough to read and tap; past that
         // the page scrolls, as before.
-        svg.style.height = Math.max(Math.round(natural * 0.85), left) + "px";
+        svg.style.height = left + "px";
         svg.style.width = "auto";
         svg.style.margin = "0 auto";
       }

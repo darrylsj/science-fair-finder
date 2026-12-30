@@ -204,14 +204,22 @@
         go({ name: "tab" });
       }
     };
-    const screen = h("div.screen",
+    const screen = h("div.screen.walk",
       h("div.top", h("button.rd", { type: "button", "aria-label": "Previous table", disabled: i <= 0, onclick: () => startWalk(tables[i - 1].id) }, icon("i-l")),
         h("b", `${i + 1} of ${tables.length}`), h("button.rd", { type: "button", "aria-label": "Back to the map", onclick: async () => { if (await leaveWalk()) go({ name: "tab" }); } }, icon("i-m"))),
       h("div.hero", tile(walk.table, true), h("div", h("h2", "Who\u2019s here?"), h("p", "Tap anyone who isn\u2019t"))),
       h("div.cd",
         people.map((s) => {
           const away = walk.missing.has(s.id);
-          return h("button.rw" + (away ? ".mis" : ""), { type: "button", "aria-pressed": away ? "false" : "true", onclick: () => { away ? walk.missing.delete(s.id) : walk.missing.add(s.id); go({ name: "walk" }); } },
+          return h("button.rw" + (away ? ".mis" : ""), { type: "button", "aria-pressed": away ? "false" : "true", onclick: () => {
+            away ? walk.missing.delete(s.id) : walk.missing.add(s.id);
+            // Where the Save bar is pinned (short phones), stay where the list was scrolled,
+            // so the row just tapped stays in view; elsewhere, as before.
+            if (matchMedia("(max-height: 699px)").matches && !document.documentElement.classList.contains("w2")) {
+              UI.hideToast();
+              render();
+            } else go({ name: "walk" });
+          } },
             h("span.cb" + (away ? "" : ".on"), away ? null : icon("i-k")), h("div.g", h("b", s.name), h("i", s.number)),
             away ? h("em.am", "Not here") : walk.moved.has(s.id) ? h("em.am", "Moved here") : null);
         }),
