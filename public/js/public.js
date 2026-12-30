@@ -94,7 +94,12 @@
     requestAnimationFrame(() => {
       const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 16;
       // The map takes the room left on the screen (the map itself never goes under 220 px).
-      if (s.table) RoomMap.find(mapHolder, layout, s.table, { height: Math.max(200, space), onTable: showTable });
+      // On short phones it may get smaller (down to 120 px), so a long name or project title still
+      // fits on the screen without scrolling.
+      const short = window.innerHeight < 700 && !document.documentElement.classList.contains("w2");
+      if (s.table) RoomMap.find(mapHolder, layout, s.table, short
+        ? { height: Math.max(120, space), least: 120, onTable: showTable }
+        : { height: Math.max(200, space), onTable: showTable });
       else RoomMap.open(mapHolder, layout, { onTable: showTable });
     });
     return screen;
