@@ -228,7 +228,8 @@ const RoomMap = (() => {
     return { svg, geo, pan };
   }
 
-  // One table, found. options.height: the space available (px). Re-call on resize.
+  // One table, found. options.height: the space available (px); options.least: the smallest
+  // the map may get (220 px unless said). Re-call on resize.
   function find(holder, layout, tableId, options = {}) {
     const geo = geometry(layout);
     const t = geo.tables[tableId];
@@ -237,7 +238,7 @@ const RoomMap = (() => {
       return open(holder, layout, options);
     }
     const cw = holder.clientWidth || 360;
-    const ch = Math.max(220, Math.round(options.height || cw * 1.15));
+    const ch = Math.max(options.least || 220, Math.round(options.height || cw * 1.15));
     const miniW = Math.round(Math.min(cw * 0.36, (ch * geo.W) / geo.H));
     const miniH = Math.round((miniW * geo.H) / geo.W);
     const miniTop = Math.round((ch - miniH) / 2);
