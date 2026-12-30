@@ -93,8 +93,13 @@
       h("div.mid", mapHolder));
     requestAnimationFrame(() => {
       const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 16;
-      // The map takes the room left on the screen (the map itself never goes under 220 px).
-      if (s.table) RoomMap.find(mapHolder, layout, s.table, { height: Math.max(200, space), onTable: showTable });
+      // The map takes the room left on the screen, at least 220 px. On short phones it may get
+      // smaller (down to 120 px) when that makes the page fit, so a long name or project title
+      // doesn't push it off the screen; when even 120 px wouldn't fit, it stays at 220 as before.
+      const short = window.innerHeight < 700 && !document.documentElement.classList.contains("w2");
+      if (s.table) RoomMap.find(mapHolder, layout, s.table, short && space >= 120
+        ? { height: Math.max(120, space), least: 120, onTable: showTable }
+        : { height: Math.max(200, space), onTable: showTable });
       else RoomMap.open(mapHolder, layout, { onTable: showTable });
     });
     return screen;
