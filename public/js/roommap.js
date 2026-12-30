@@ -229,7 +229,8 @@ const RoomMap = (() => {
   }
 
   // One table, found. options.height: the space available (px); options.least: the smallest
-  // the map may get (220 px unless said). Re-call on resize.
+  // the map may get (220 px unless said); options.onMini: makes the small map a button.
+  // Re-call on resize.
   function find(holder, layout, tableId, options = {}) {
     const geo = geometry(layout);
     const t = geo.tables[tableId];
@@ -255,6 +256,19 @@ const RoomMap = (() => {
     mini.style.top = miniTop + "px";
     drawRoom(mini, geo, { numbers: false });
     drawPick(mini, t, false);
+    // With options.onMini the small map is a button for the whole room (a corner mark shows it).
+    let miniTap = null;
+    if (options.onMini) {
+      miniTap = document.createElement("button");
+      miniTap.type = "button";
+      miniTap.className = "mt";
+      miniTap.setAttribute("aria-label", "Whole map");
+      miniTap.style.top = miniTop - 8 + "px";
+      miniTap.style.width = miniW + 16 + "px";
+      miniTap.style.height = miniH + 16 + "px";
+      miniTap.innerHTML = '<svg class="ex" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg>';
+      miniTap.addEventListener("click", options.onMini);
+    }
 
     const zoomBox = document.createElement("div");
     zoomBox.className = "zm";
@@ -271,6 +285,7 @@ const RoomMap = (() => {
     const frame = node("rect", { rx: 4 });
     beam.append(cone, veil, frame);
     wrap.append(mini, zoomBox, beam);
+    if (miniTap) wrap.append(miniTap);
 
     // Readable numbers: about 2.1 screen pixels per drawing unit, never less.
     const scale = 2.1;

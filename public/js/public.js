@@ -9,6 +9,7 @@
   let students = [];
   let query = "";
   let picked = null; // student id on the found screen
+  let whole = false; // on a phone: the whole room for the picked student
 
   async function load() {
     try {
@@ -85,8 +86,27 @@
 
   function found(s) {
     const mapHolder = h("div", { style: "width:100%" });
+    const back = h("button.rd", { type: "button", "aria-label": "Back", onclick: () => history.back() }, icon("i-l"));
+    const phone = !document.documentElement.classList.contains("w2");
+    // The whole room, on a phone: the student on one line, the room fitted to the rest of the
+    // screen with their table still marked. Back goes to the close-up again.
+    if (s.table && whole && phone) {
+      const one = h("div.screen.found",
+        h("div.one", back, tile(s.table), s.number ? num(s.number) : null, h("b", s.name)),
+        h("div.mid", mapHolder));
+      requestAnimationFrame(() => {
+        const geo = RoomMap.geometry(layout);
+        const space = window.innerHeight - mapHolder.getBoundingClientRect().top - 14;
+        const width = mapHolder.parentElement.clientWidth - 28;
+        // 12 px of white round the room, so the ring on an edge table is never cut.
+        mapHolder.style.width = Math.floor(Math.min(width, ((space - 24) * geo.W) / geo.H + 24)) + "px";
+        RoomMap.open(mapHolder, layout, { onTable: showTable, pick: s.table });
+        mapHolder.classList.add("whole");
+      });
+      return one;
+    }
     const screen = h("div.screen.found",
-      h("div.top", h("button.rd", { type: "button", "aria-label": "Back", onclick: () => history.back() }, icon("i-l"))),
+      h("div.top", back),
       // The table number and the project ID get the room; the project name is small, in full.
       h("div.hero", tile(s.table, true), s.number ? num(s.number, true) : null),
       h("div.who", h("h2", s.name), h("p", grade(s), " ", notHere(s)), s.title ? h("p.pj", s.title) : null),
@@ -97,9 +117,11 @@
       // smaller (down to 120 px) when that makes the page fit, so a long name or project title
       // doesn't push it off the screen; when even 120 px wouldn't fit, it stays at 220 as before.
       const short = window.innerHeight < 700 && !document.documentElement.classList.contains("w2");
+      // On a phone, tapping the small map shows the whole room.
+      const onMini = phone ? showWhole : undefined;
       if (s.table) RoomMap.find(mapHolder, layout, s.table, short && space >= 120
-        ? { height: Math.max(120, space), least: 120, onTable: showTable }
-        : { height: Math.max(200, space), onTable: showTable });
+        ? { height: Math.max(120, space), least: 120, onTable: showTable, onMini }
+        : { height: Math.max(200, space), onTable: showTable, onMini });
       else RoomMap.open(mapHolder, layout, { onTable: showTable });
     });
     return screen;
@@ -118,12 +140,20 @@
 
   function pick(id) {
     picked = id;
+    whole = false;
     history.pushState({ picked: id }, "");
+    render();
+    window.scrollTo(0, 0);
+  }
+  function showWhole() {
+    whole = true;
+    history.pushState({ picked, whole: true }, "");
     render();
     window.scrollTo(0, 0);
   }
   window.addEventListener("popstate", (e) => {
     picked = (e.state && e.state.picked) || null;
+    whole = Boolean(e.state && e.state.whole);
     render();
   });
 
@@ -133,7 +163,7 @@
     const s = picked && students.find((x) => x.id === picked);
     // A roster refresh never rebuilds what someone is looking at: the found screen only
     // redraws if that scholar's table or status changed, and the search box keeps its place.
-    const key = s ? `f${s.id}|${s.table}|${s.status}` : "home";
+    const key = s ? `f${s.id}|${s.table}|${s.status}|${whole}` : "home";
     if (key === lastKey) {
       if (!s && homeView && query.trim()) homeView.refresh();
       return;
