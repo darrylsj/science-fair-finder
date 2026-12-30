@@ -42,6 +42,15 @@ function shortName(fullName) {
   return words.join(" ") + " " + family[0].toUpperCase() + ".";
 }
 
+// A roster row may say where the family name starts, as Judgify's export does with its two
+// name columns: { first: "Testa", last: "Ruiz Okafor" } -> "Testa R.".
+// Without both parts this returns "" and shortName() works it out from the full name.
+function shortFromParts(row) {
+  const first = clean(row && row.first, 60).replace(/\s+/g, " ");
+  const last = clean(row && row.last, 60).replace(/\s+/g, " ");
+  return first && last ? `${first} ${last[0].toUpperCase()}.` : "";
+}
+
 // Judgify's "Assigned Group" -> the bracket name used on the roster, or "" when it is not a bracket.
 function bracketFromGroup(group) {
   const text = String(group || "").replace(/^\s*bracket\s*/i, "").trim();
@@ -95,6 +104,13 @@ export class FairRoom extends DurableObject {
     // Added for 2027: the judging bracket (like "7-2") and where the
     // scholar is today: "" = not arrived yet, "here" = arrived, "absent" = not coming.
     // A table can now be given BEFORE the fair (the seating plan); arriving is a separate step.
+    // short_name: what judges and the public see, when the roster file says where the family name
+    // starts ("Testa R." for the made-up "Testa Ruiz Okafor"). Empty = worked out from the full name.
+    try {
+      this.sql.exec("ALTER TABLE students ADD COLUMN short_name TEXT NOT NULL DEFAULT ''");
+    } catch {
+      // column already exists
+    }
     for (const column of ["bracket", "status"]) {
       try {
         this.sql.exec(`ALTER TABLE students ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
@@ -218,9 +234,12 @@ export class FairRoom extends DurableObject {
   // and whether this device is one of them.
   listStudents(event, role, device) {
     const rows = this.fullRoster(event, role, device);
-    if (role === "admin") return rows;
     for (const row of rows) {
-      row.name = shortName(row.name);
+      // The stored short name is only ever a replacement for the full one, never sent beside it.
+      const short = row.short;
+      delete row.short;
+      if (role === "admin") continue;
+      row.name = short || shortName(row.name);
       if (role === "judge") {
         // Judges see who marked an entry (judge names shortened like scholars'), and only
         // their OWN "not at table" flag. The walk's to-find list is for the desk.
@@ -230,6 +249,7 @@ export class FairRoom extends DurableObject {
         delete row.findTable;
       }
     }
+    if (role === "admin") return rows;
     // Sorted again, because the short names can order differently from the full ones.
     return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   }
@@ -238,7 +258,7 @@ export class FairRoom extends DurableObject {
     if (role === "visitor") {
       return this.sql
         .exec(
-          `SELECT id, project_no AS number, name, grade, category, title, section,
+          `SELECT id, project_no AS number, name, short_name AS short, grade, category, title, section,
                   table_id AS "table", CASE WHEN status = 'here' THEN 'here' ELSE '' END AS status
            FROM students WHERE event = ? ORDER BY name COLLATE NOCASE`,
           event
@@ -247,7 +267,7 @@ export class FairRoom extends DurableObject {
     }
     return this.sql
       .exec(
-        `SELECT s.id, s.project_no AS number, s.name, s.grade, s.category, s.title, s.section, s.bracket,
+        `SELECT s.id, s.project_no AS number, s.name, s.short_name AS short, s.grade, s.category, s.title, s.section, s.bracket,
                 s.status, s.table_id AS "table", s.checked_in_at AS checkedInAt, s.checked_in_by AS "by",
                 (SELECT COUNT(*) FROM judged j WHERE j.student_id = s.id AND j.bracket = s.bracket) AS judged,
                 EXISTS (SELECT 1 FROM judged j WHERE j.student_id = s.id AND j.bracket = s.bracket AND j.device = ?) AS mine,
@@ -346,11 +366,12 @@ export class FairRoom extends DurableObject {
     const table = clean(row.table, 12) || null;
     const status = row.status === "here" || row.status === "absent" ? row.status : "";
     this.sql.exec(
-      `INSERT INTO students (event, project_no, name, grade, category, title, section, bracket, status, table_id, checked_in_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO students (event, project_no, name, short_name, grade, category, title, section, bracket, status, table_id, checked_in_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       event,
       clean(row.number, 16),
       name,
+      shortFromParts(row),
       clean(row.grade, 12),
       clean(row.category, 40),
       clean(row.title, 160),
@@ -696,6 +717,8 @@ export class FairRoom extends DurableObject {
             if (!text || column === "project_no") continue; // the Entry ID is what we matched on
             this.sql.exec(`UPDATE students SET ${column} = ? WHERE id = ?`, text, match[0].id);
           }
+          // A new name replaces the old short name too (empty = worked out from the full name).
+          if (clean(row.name, 80)) this.sql.exec("UPDATE students SET short_name = ? WHERE id = ?", shortFromParts(row), match[0].id);
           updated++;
         } else if (this.insertStudent(event, { ...row, status: "" })) added++;
       }
