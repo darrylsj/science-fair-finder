@@ -452,66 +452,12 @@
     if (await send("clear", {})) SFF.toast("Roster deleted");
   });
 
-  // Reads CSV text into a list of rows. Handles "quoted, values" too.
-  function parseCsv(text) {
-    const rows = [];
-    let row = [];
-    let cell = "";
-    let quoted = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (quoted) {
-        if (c === '"' && text[i + 1] === '"') (cell += '"'), i++;
-        else if (c === '"') quoted = false;
-        else cell += c;
-      } else if (c === '"') quoted = true;
-      else if (c === ",") (row.push(cell), (cell = ""));
-      else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") i++;
-        row.push(cell);
-        rows.push(row);
-        row = [];
-        cell = "";
-      } else cell += c;
-    }
-    if (cell || row.length) (row.push(cell), rows.push(row));
-    return rows.filter((r) => r.some((v) => v.trim()));
-  }
-
-  function csvToStudents(text) {
-    const rows = parseCsv(text);
-    if (rows.length < 2) return [];
-    const header = rows[0].map((h) => h.toLowerCase().trim());
-    const col = (...names) => header.findIndex((h) => names.some((n) => h === n || h.includes(n)));
-    const iName = col("scholar name", "student name", "full name", "name");
-    const iFirst = col("first");
-    const iLast = col("last");
-    const iNumber = col("entry id", "project number", "project #", "project id", "number", "no.", "id");
-    const iBracket = col("bracket");
-    const iGrade = col("grade");
-    const iCategory = col("category", "type");
-    const iTitle = col("title", "project");
-    const iTable = col("table");
-    const iSection = col("section", "area");
-    const get = (r, i) => (i >= 0 && r[i] ? r[i].trim() : "");
-    return rows.slice(1).map((r) => ({
-      name: iFirst >= 0 && iLast >= 0 ? `${get(r, iFirst)} ${get(r, iLast)}`.trim() : get(r, iName),
-      number: get(r, iNumber).replace(/^#/, ""),
-      grade: get(r, iGrade).replace(/^grade\s*/i, ""),
-      category: get(r, iCategory),
-      title: get(r, iTitle),
-      table: get(r, iTable),
-      section: get(r, iSection),
-      bracket: get(r, iBracket).replace(/^bracket\s*/i, ""),
-    })).filter((s) => s.name || s.number);
-  }
-
   $("#csvFile").addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (file) $("#csvText").value = await file.text();
   });
   $("#csvGo").addEventListener("click", async () => {
-    const rows = csvToStudents($("#csvText").value);
+    const rows = RosterCsv.csvToStudents($("#csvText").value);
     if (rows.length === 0) return SFF.toast("Could not find any scholars. Is there a header row with a 'name' or 'number' column?", 4500);
     const mode = $("#csvMode").value;
     const ask = mode === "replace" ? `REPLACE the whole ${layout.name} roster with these ${rows.length} scholars? Arrivals and judged marks are lost.` : `Upload ${rows.length} rows to ${layout.name}?`;
