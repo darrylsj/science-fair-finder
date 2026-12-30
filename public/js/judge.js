@@ -192,25 +192,34 @@
           ? h("button.btn", { type: "button", disabled: deck.i >= ids.length - 1, onclick: () => step(1) }, "Next student", icon("i-r"))
           : h("button.btn", { type: "button", onclick: () => post("judged", { id: s.id, done: true }) }, "Mark as judged"),
         done ? null : h("button.rd.bg", { type: "button", "aria-label": "Next student", disabled: deck.i >= ids.length - 1, onclick: () => step(1) }, icon("i-r"))));
-    requestAnimationFrame(() => {
-      place(0, false);
-      const cur = nodes[deck.i];
-      // The map takes all the room left in its own card under the status line (a card with a
-      // project name has a line less). On a short phone the map gets smaller rather than push
-      // the main button off the screen.
-      const short = window.innerHeight < 700;
+    const cur = nodes[deck.i];
+    const shown = nodes.filter((n) => n === cur || Math.abs(nodes.indexOf(n) - deck.i) === 1);
+    // The map takes all the room left in its own card under the status line (a card with a
+    // project name has a line less). On a short phone the map gets smaller rather than push
+    // the main button off the screen. (Laptops and open foldables size their own maps.)
+    const fitMaps = (still) => {
+      const short = window.innerHeight < 700 && !document.documentElement.classList.contains("w2");
       const least = short ? 90 : 160;
-      for (const n of nodes) {
-        if (n === cur || Math.abs(nodes.indexOf(n) - deck.i) === 1) {
-          const space = n.getBoundingClientRect().bottom - n.querySelector(".stt").getBoundingClientRect().bottom - 18 - 9 - (short ? 2 : 0); // 2 px to spare for rounding
-          RoomMap.find(n._map, layout, n._table, { height: Math.max(least, space), least, instant: n !== cur || cardsSeen.has(n._table) });
-        }
+      for (const n of shown) {
+        const space = n.getBoundingClientRect().bottom - n.querySelector(".stt").getBoundingClientRect().bottom - 18 - 9 - (short ? 2 : 0); // 2 px to spare for rounding
+        RoomMap.find(n._map, layout, n._table, { height: Math.max(least, space), least: short ? least : undefined, instant: still || n !== cur || cardsSeen.has(n._table) });
       }
       cardsSeen.add(cur._table);
+    };
+    requestAnimationFrame(() => {
+      place(0, false);
+      fitMaps(false);
     });
+    // A short phone's address bar coming back takes room from the card: size the maps again
+    // (no glide), so the button stays on screen.
+    refitCard = () => {
+      for (const n of shown) n._map.innerHTML = "";
+      requestAnimationFrame(() => fitMaps(true));
+    };
     return screen;
   }
   const cardsSeen = new Set(); // the glide plays once per table, not on every refresh
+  let refitCard = null; // the card on screen sizes its maps again
 
   // ---------- menu, search, found ----------
   function menu() {
@@ -314,7 +323,13 @@
       // Only a real change: the width, or the height by a lot (a phone's address bar
       // sliding away also fires "resize", and must not reset the map).
       const [w, h] = lastSize.split("x").map(Number);
-      if (innerWidth === w && Math.abs(innerHeight - h) < 150) return;
+      if (innerWidth === w && Math.abs(innerHeight - h) < 150) {
+        if (view.name === "card" && refitCard && Math.min(h, innerHeight) < 700 && innerHeight !== h) {
+          lastSize = innerWidth + "x" + innerHeight;
+          refitCard();
+        }
+        return;
+      }
       lastSize = innerWidth + "x" + innerHeight;
       if (view.name === "card" || view.name === "found") {
         lastKey = "";
