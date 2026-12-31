@@ -119,7 +119,8 @@ def make_2027():
     """Bellarmine gym, January 23 2027.
 
     DRAFT based on the 2026 Bellarmine drawing (Bellarmine_Gym_2026ScienceFair.pdf):
-    same room, same 46 table positions and numbers, four display boards per table.
+    same room, same table positions and numbers, four scholars per table. Tables 27 and 46
+    of that drawing are not used in 2027 (Darryl, Dec 30 2026), which leaves 44 tables.
 
     New for 2027:
       - There are NO separate Expo tables. Applied Engineering projects sit with their grade.
@@ -134,10 +135,10 @@ def make_2027():
         ("4", "red", G_RED, [5, 6, 7, 8]),
         ("5", "orange", G_ORANGE, [11, 12, 13, 14, 15, 16, 17]),
         ("6", "yellow", G_YELLOW, [18, 19, 20, 9, 10]),
-        ("7", "blue", G_BLUE, [21, 22, 23, 24, 25, 26, 27]),
+        ("7", "blue", G_BLUE, [21, 22, 23, 24, 25, 26]),  # table 27 removed, Dec 30 2026
         ("8", "purple", G_PURPLE, [28, 29, 30, 31, 32, 33]),
         ("9", "white", G_WHITE, [34, 35, 36, 37, 38, 39]),
-        ("10", "black", G_BLACK, [40, 41, 42, 43, 44, 45, 46]),
+        ("10", "black", G_BLACK, [40, 41, 42, 43, 44, 45]),  # table 46 removed, Dec 30 2026
     ]
     layout = make_2026()
     layout["id"] = "2027"
